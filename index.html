@@ -614,6 +614,13 @@ function wwHTML(r) {
 }
 
 // ---------- answering ----------
+// days still waiting for the worker's own proof: from the daily ledger when there is one, otherwise every shift not yet answered
+function evPending(r) {
+  var ev = sess().ev || {}, o = [];
+  if (r && r.ledger) r.ledger.days.forEach(function (d) { d.needs.forEach(function (n) { if (/^myEvidence:/.test(n) && ev[n] == null) o.push(n); }); });
+  else if (r && r.ctx) r.ctx.shifts.forEach(function (sh) { var k = 'myEvidence:' + sh.id; if (ev[k] == null && (sh.source === 'schedule' || sh.source === 'memory')) o.push(k); });
+  return o;
+}
 function answer(map, label) {
   var s = sess(); Object.keys(map).forEach(function (k) { s.ev[k] = map[k]; });
   s.order.push({ keys: Object.keys(map), label: label }); s.sel = null; render(true);
@@ -837,7 +844,6 @@ function questionHTML(r) {
     body +=
       (allNotes.length > 1 ? '<button class="btn quiet cant" data-act="notes-all">Use the notes for ' + esc(allNotes.map(function (x) { return x.label.split(' ')[0]; }).join(', ').replace(/, ([^,]*)$/, ' and $1')) + '</button>' : '');
   } else if (kind === 'myEvidence' || kind === 'correctedTimes') {
-    function evNeeds(rr) { var o = []; (rr.ledger ? rr.ledger.days : []).forEach(function (d) { d.needs.forEach(function (n) { if (/^myEvidence:/.test(n)) o.push(n); }); }); return o; }
     var dn2 = dayOf(sh.label), shot = ex && ex.shots ? ex.shots[sh.id] : null, src = sh.corrected ? 'corrected' : sh.source;
     var nd = noDaily(r);   // without the daily timecard, the records request comes first; a receipt is optional extra
     h = head(nd ? 'Optional, while you wait for the timecard' : dn2 + ' \u00b7 ' + sh.label.split(' ')[1], kind === 'correctedTimes' ? 'What times does your proof show for ' + dn2 + '?' : 'Do you have anything showing when you left on ' + dn2 + '?');
@@ -849,7 +855,7 @@ function questionHTML(r) {
     }
     body += '<details' + (shot || nd ? '' : ' open') + '><summary>' + (shot ? 'Or enter what you have' : 'Enter what you have') + '</summary>' + proofForm(sh) + '</details>' +
       '<button class="btn quiet cant" data-act="ans" data-k="myEvidence:' + sh.id + '" data-v="unavailable" data-l="' + dn2 + ': nothing to show">I don\u2019t have anything for ' + dn2 + '</button>' +
-      (evNeeds(r).length > 1 ? '<button class="btn quiet cant" data-act="ev-none-all" id="ev-none-all">I don\u2019t have records for the other days either</button><p class="fine">Tally will ask payroll for the timecard for those days instead. You can still add something for one day later.</p>' : '');
+      (evPending(r).length > 1 ? '<button class="btn quiet cant" data-act="ev-none-all" id="ev-none-all">I don\u2019t have records for the other days either</button><p class="fine">Tally will ask payroll for the timecard for those days instead. You can still add something for one day later.</p>' : '');
   } else if (kind === 'rateLines') {
     h = head('Next step', 'What rate is printed on the stub?');
     body = '<p>Look at the hours lines. If there are two rates, enter both, like <span style="font-family:var(--mono)">$16.00 + $16.48</span>.</p><label for="rl">Rate(s) on the stub</label><input type="text" id="rl" inputmode="decimal" aria-describedby="rl-err"><p class="err" id="rl-err" role="alert" hidden></p><div class="actions"><button class="btn primary" data-act="rate-submit">Save</button></div><button class="btn quiet cant" data-act="ans" data-k="rateLines" data-v="unavailable" data-l="Stub rate: can\u2019t see it">The stub doesn\u2019t show it</button>';
@@ -1314,7 +1320,7 @@ document.addEventListener('click', function (e) {
   if (b.classList.contains('row')) { var k = +b.dataset.k, s = sess(), sid = b.dataset.id; s.sel = s.sel === sid ? null : sid; renderMain(); var q = $('#qh'); if (q && s.sel != null) q.focus(); else { var rb = document.querySelector('.row[data-k="' + k + '"]'); if (rb) rb.focus(); } return; }
   var act = b.dataset.act, r = lastR, ex = EX[mode];
   if (act === 'compare') { var m = {}; r.ctx.shifts.forEach(function (s) { m['paid:' + s.id] = String(ex.timecard[s.id][0]); m['ded:' + s.id] = String(ex.timecard[s.id][1]); }); answer(m, 'Compared the daily timecard'); }
-  else if (act === 'ev-none-all') { var o5 = {}; (r.ledger ? r.ledger.days : []).forEach(function (d) { d.needs.forEach(function (n) { if (/^myEvidence:/.test(n)) o5[n] = 'unavailable'; }); }); answer(o5, 'No records for any of these days'); }
+  else if (act === 'ev-none-all') { var o5 = {}; evPending(r).forEach(function (n) { o5[n] = 'unavailable'; }); answer(o5, 'No records for any of these days'); }
   else if (act === 'ans') answer((function () { var o = {}; o[b.dataset.k] = b.dataset.v; return o; })(), b.dataset.l);
   else if (act === 'notes-all') { var mm = {}, names = []; r.ledger.days.forEach(function (d) { if (d.needs.some(function (n) { return /^took:/.test(n); }) && ex.notes[d.id]) { mm['took:' + d.id] = 'worked'; names.push(d.label.split(' ')[0]); } }); answer(mm, names.join(', ') + ': worked through the break (shift notes)'); }
   else if (act === 'shot') { var sh = ex && ex.shots && ex.shots[b.dataset.id], o2 = {}; if (!sh) return; o2['proof:' + b.dataset.id] = { start: { kind: 'exact', t: sh[0] }, end: { kind: 'exact', t: sh[1] } }; answer(o2, dayOf(shiftOfKey(r, 'x:' + b.dataset.id).label) + ': clock screenshot shows ' + t12(sh[0]) + '\u2013' + t12(sh[1])); }

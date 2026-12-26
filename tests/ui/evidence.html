@@ -67,7 +67,14 @@ function () { ok(/at most two decimal places/.test(txt('.form')), 'hourly: 99.99
 function () { ok(!/at most two|period for cents/.test(txt('main')) && /not owed to \$9\.00/.test(txt('main')), 'hourly: blank break without records stays open (not owed to $9.00), never treated as worked through', txt('#rh')); },
 function () { click(byText('button', 'Edit entries')); },
 function () { ok(/isn\u2019t taken as proof you worked through/.test(txt('.form')) && !/you\u2019ll be asked about that day/.test(txt('.form')), 'hourly: the break hint no longer promises a question it may not ask', ''); },
-function () { var b = $$('.shift input[id^=s-b-]')[0]; setv('#' + b.id, '0'); ok(b.value === '0' || $('#' + b.id).value === '0', 'hourly: an explicit 0 break stays visible as 0, not blank'); }
+function () { var b = $$('.shift input[id^=s-b-]')[0]; setv('#' + b.id, '0'); ok(b.value === '0' || $('#' + b.id).value === '0', 'hourly: an explicit 0 break stays visible as 0, not blank'); },
+// schedule only, three days, no timecard: one answer covers every day
+function () { hash('#home'); },
+function () { hash('#me'); setv('#f-ps', '2026-11-29'); setv('#f-pe', '2026-12-12'); setv('#f-rate', '15'); setv('#f-reg', '21'); setv('#f-gross', '315'); [2, 3, 8].forEach(function (n) { click($$('.chip')[n]); }); },
+function () { $$('.shift').forEach(function (s, i) { var id = $$('.shift input[type=time]')[i * 2].id.replace('s-i-', ''); setv('#s-i-' + id, '09:00'); setv('#s-o-' + id, '17:00'); setv('#s-s-' + id, 'schedule'); }); click(byText('button', 'Compare with my stub')); },
+function () { var b = byText('button', 'can\u2019t see daily hours') || byText('button', "can't see daily hours"); if (b) click(b); log.push('no-records: ' + txt('#qh')); },
+function () { ok(!!$('#ev-none-all'), 'no records: one button answers every day at once', txt('#qh') + ' | ' + $$('button.cant').map(function (b) { return b.textContent; }).join(' / ')); if ($('#ev-none-all')) click('#ev-none-all'); },
+function () { ok(!byText('button', 'I don\u2019t have anything for'), 'no records: no more per-day "I don\u2019t have anything" questions after it', txt('#qh')); var m = $('#msg') ? $('#msg').value : ''; ok(/daily paid hours/.test(m) && !/owe/i.test(m), 'no records: the draft asks for the daily records and claims nothing', m); }
 ];
 F.onload = function () {
   W = F.contentWindow; D = W.document; var i = 0;
