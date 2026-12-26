@@ -321,19 +321,20 @@ main.is-home{max-width:none;padding:0}
 @media (max-width:520px){.hero .trust{display:none}}
 /* the demo: a strip of half hours in the night, evidence in the day */
 .demo{margin-top:36px}
-@media (min-width:1000px){.demo{margin-top:52px}}
+@media (min-width:1000px){.demo{margin-top:44px}}
+@media (min-width:1000px) and (max-height:800px){.demo{margin-top:30px}.hours{margin-top:18px;padding-bottom:28px}.key{margin-top:14px}.dayside .evid .ec{top:44px}.dayside .evid{height:216px}}
 .demo-head{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "who" "ans" "led";gap:14px;font-size:14px;color:var(--on-night-2)}
 .dh-t{grid-area:t;margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
 .dh-t b{font-weight:450;color:var(--on-night-2)}
 .dh-t span{color:var(--on-night-3);font-family:var(--mono);font-size:13px}
 .demo-head .who{grid-area:who;justify-self:start}.demo-head .ledger{grid-area:led}
 /* the answer: typography in the night, beside the switch, no card */
-.answer{grid-area:ans;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:3px;align-items:baseline;min-width:0}
-.answer .big{grid-row:1;font-size:40px;font-weight:350;letter-spacing:-.045em;line-height:1;color:var(--glow);font-variant-numeric:tabular-nums;transition:color var(--t)}
+.answer{grid-area:ans;min-width:0}
+.answer .vh{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:14px;row-gap:2px}
+.answer .big{font-size:40px;font-weight:350;letter-spacing:-.045em;line-height:1;color:var(--glow);font-variant-numeric:tabular-nums;transition:color var(--t)}
 .answer.zero .big{color:var(--on-night)}
-.answer>div{display:contents}
-.answer small{grid-row:1;grid-column:2;font-size:16px;font-weight:550;color:var(--on-night);line-height:1.2;margin:0}
-.answer p{grid-column:1/-1;margin:2px 0 0;font-size:14.5px;line-height:1.45;color:var(--on-night-2);max-width:52ch;text-wrap:pretty}
+.answer small{font-size:16px;font-weight:550;color:var(--on-night);line-height:1.2}
+.answer .vw{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:var(--on-night-2);max-width:46ch;text-wrap:pretty}
 .answer.swap{animation:swapin 260ms var(--ease) both}
 @media (min-width:1000px){
   .demo-head{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"t t led" "who ans led";column-gap:36px;row-gap:16px;align-items:center}
@@ -344,7 +345,7 @@ main.is-home{max-width:none;padding:0}
 @media (max-width:640px){
   .demo{display:flex;flex-direction:column}.demo-head{display:contents}
   .dh-t{order:1}.demo-head .who{order:2;margin-top:12px}.answer{order:3;margin-top:14px}.key{order:4}.hours{order:5}.demo-head .ledger{order:6;margin:-6px 0 18px}.dayside{order:7}
-  .answer .big{font-size:34px}.answer small{font-size:15px}.answer p{font-size:14px}.answer .more{display:none}
+  .answer .big{font-size:34px}.answer small{font-size:15px}.answer .vw{font-size:14px;margin-top:4px}.answer .more{display:none}
 }
 .who{display:inline-grid;grid-template-columns:1fr 1fr;gap:2px;padding:4px;background:var(--night-2);border:1px solid var(--night-line);border-radius:var(--pill)}
 .who button{min-height:44px;padding:4px 18px;border:0;border-radius:var(--pill);background:transparent;text-align:center;cursor:pointer;line-height:1.15;color:var(--on-night-2);transition:background var(--t),color var(--t)}
@@ -356,9 +357,9 @@ main.is-home{max-width:none;padding:0}
 .ledger div:last-child{padding-right:0}
 .ledger small{display:block;font-size:12px;color:var(--on-night-3);white-space:nowrap}.ledger small.hrs{font-family:var(--mono);font-size:12px;margin-top:1px}
 .ledger b{display:block;font-family:var(--mono);font-weight:500;font-size:16px;color:var(--on-night);letter-spacing:-.01em}
-.ledger .gap b{color:var(--glow)}
+.ledger .gap b{color:var(--on-night)}
 .ledger .gap.settled b{color:var(--on-night-3);text-decoration:line-through;text-decoration-thickness:1.5px}
-.ledger small i{font-style:normal}
+.ledger small i{font-style:normal;color:var(--on-night-2)}
 @media (max-width:999px){.ledger{margin-left:0;width:100%;border-top:1px solid var(--night-line);padding-top:10px}.ledger div{flex:1;padding:0 10px}.ledger div:first-child{padding-left:0}}
 @media (max-width:640px){.ledger{display:grid;gap:0;padding-top:4px}.ledger div{display:grid;grid-template-columns:minmax(0,1fr) auto 5.6em;align-items:baseline;column-gap:14px;padding:6px 0;border-left:0!important;border-bottom:1px solid var(--night-line)}.ledger div:last-child{border-bottom:0;padding-right:0}
   .ledger small{font-size:13px;white-space:normal}.ledger b{font-size:15px;text-align:right;order:3}.ledger small.hrs{order:2;margin:0;font-size:12.5px;display:block!important}}
@@ -373,6 +374,7 @@ main.is-home{max-width:none;padding:0}
 .hours.b .sq>*{transform:translateX(calc(var(--kb,0) * (100% + var(--g))))}
 .sq .m{border:0;padding:0;cursor:pointer;position:relative;z-index:1}
 .sq .m::after{content:"";position:absolute;inset:-10px -8px -14px}
+@media (max-width:640px){.sq .m::after{inset:-10px -19px -14px}}
 .sq .m.sup{background:var(--glow);height:88px;box-shadow:0 0 26px rgba(140,155,255,.55)}
 .sq .m.expl{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(243,241,236,.6)}
 .sq .m:hover{filter:brightness(1.12)}
@@ -383,6 +385,7 @@ main.is-home{max-width:none;padding:0}
 .hr .lab.swap{animation:swapin 260ms var(--ease) both;animation-delay:var(--d,0ms)}
 @media (max-width:640px){.hours{gap:8px;margin-top:18px;padding-bottom:22px}.hr{gap:8px}.hrf{flex-direction:column;align-items:flex-start;gap:3px;min-height:0}.hr .lab{text-align:left;font-size:12px}.hr .lab b{font-size:12.5px}.hr .lab.ex b,.hr .lab b.okv{font-size:12px}.sq{--g:2px;height:52px}.sq i,.sq .m{height:38px;border-radius:2px}.sq .m.sup{height:52px}}
 /* day: the workspace the three marks connect to */
+.evid .ec{scroll-margin:16px}
 .dayside{position:relative;background:var(--paper);color:var(--ink);margin:0 -20px;padding:0 20px 40px}
 @media (min-width:1000px){.dayside{margin:0 -40px;padding:0 40px 56px}}
 .dayside>*{max-width:1360px;margin-left:auto;margin-right:auto}
@@ -404,7 +407,7 @@ main.is-home{max-width:none;padding:0}
 .ec.swap,.mprev.swap{animation:swapin 260ms var(--ease) both;animation-delay:var(--d,0ms)}
 @keyframes swapin{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 .close{display:grid;gap:14px 40px;align-items:center;margin-top:22px}
-@media (min-width:900px){.close{grid-template-columns:minmax(0,720px) auto;justify-content:space-between;margin-top:0}}
+@media (min-width:900px){.close{grid-template-columns:minmax(0,720px);margin-top:18px}}
 .verdict{display:flex;align-items:center;gap:22px}
 .verdict .big{font-size:clamp(46px,12vw,52px);font-weight:300;letter-spacing:-.05em;line-height:.9;color:var(--sig);flex:none;font-variant-numeric:tabular-nums;transition:color var(--t)}
 @media (min-width:1000px){.verdict .big{font-size:76px}}
@@ -418,12 +421,13 @@ main.is-home{max-width:none;padding:0}
 .mprev p{margin:0}
 .mprev mark{background:var(--sig-wash);color:var(--sig-2);border-radius:4px;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;font-weight:550;transition:background var(--t),box-shadow var(--t)}
 .mprev mark.on{background:var(--sig);color:#fff}
-.demo-foot{display:grid;justify-items:start;gap:2px;font-size:13.5px;color:var(--ink-3)}
-@media (min-width:900px){.demo-foot{justify-items:end;text-align:right}}
+.demo-foot{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;font-size:13.5px;color:var(--ink-3)}
+
 .demo-foot a{font-weight:600;display:inline-flex;align-items:center;min-height:44px}
 
 .key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:22px 0 0;font-size:13px;color:var(--on-night-3)}
-.key span{display:inline-flex;align-items:center;gap:8px}
+.key span{display:inline-flex;align-items:flex-start;gap:8px;line-height:1.35}.key span i{flex:none;margin-top:2px}
+.key .k-sel{margin-left:auto}
 .key i{width:6px;height:14px;border-radius:2px;flex:none}
 .key .k-bar{background:rgba(243,241,236,.84)}
 .key .k-sel{color:var(--on-night-3)}
@@ -1166,9 +1170,11 @@ function homeHTML() {
   '</div>';
 }
 function keyHTML(w) {   // a deducted break has a length on the timecard but no time of day, so say that the mark's place in the shift is a drawing, not a record
-  return '<span><i class="k-bar"></i>30 minutes on the worker\u2019s record</span><span><i class="k-m"></i>' + (w === 'a' ? 'deducted break: the timecard records 30 minutes, not when, so it\u2019s drawn mid-shift' : 'not worked: the clock shows the shift ended 30 minutes early') + '</span><span class="k-sel">Select a lit half hour to see its record.</span>';
+  return '<span><i class="k-bar"></i>30 minutes on the worker\u2019s record</span><span><i class="k-m"></i>' + (w === 'a' ? 'deducted break, drawn mid-shift: the timecard records the 30 minutes, not when' : 'not worked: the clock shows the shift ended 30 minutes early') + '</span><span class="k-sel">Select a lit half hour to see its record.</span>';
 }
-function verdictHTML(st) { return '<span class="big">' + st.big + '</span><div><small>' + st.tag + '</small><p>' + st.line + '</p></div>'; }
+function verdictHTML(st) {
+  return '<p class="vh"><span class="big">' + st.big + '</span> <small>' + st.tag + '</small></p><p class="vw">' + st.line + '</p>';
+}
 // the evidence cards hang under their marks on wide screens; the wires follow the marks while they move
 var wireRAF = 0;
 function demoLayout() {
@@ -1182,8 +1188,8 @@ function demoLayout() {
   for (k = it.length - 1; k >= 0; k--) it[k].left = Math.min(it[k].left, (k === it.length - 1 ? er.width : it[k + 1].left - gap) - cw);
   it.forEach(function (o) {
     o.c.style.left = Math.max(0, o.left) + 'px';
-    var x1 = o.x1, y1 = o.y1, x2 = ox + Math.max(0, o.left) + cw / 2, y2 = oy + 64;
-    out += '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' C ' + x1.toFixed(1) + ' ' + (y1 + 46).toFixed(1) + ', ' + x2.toFixed(1) + ' ' + (y2 - 34) + ', ' + x2.toFixed(1) + ' ' + y2 + '"/>';
+    var x1 = o.x1, y1 = o.y1, x2 = ox + Math.max(0, o.left) + cw / 2, y2 = oy + o.c.offsetTop;   // the card's own top, so a shorter band keeps the wire attached
+    out += '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' C ' + x1.toFixed(1) + ' ' + (y1 + (y2 - y1) * .45).toFixed(1) + ', ' + x2.toFixed(1) + ' ' + (y2 - (y2 - y1) * .33).toFixed(1) + ', ' + x2.toFixed(1) + ' ' + y2 + '"/>';
   });
   svg.innerHTML = out;
 }
@@ -1192,6 +1198,8 @@ function inspectMark(id, on) {
   $$('#demo-rows .m').forEach(function (m) { m.setAttribute('aria-expanded', String(on && m.dataset.mark === id)); });
   $$('#demo-evid .ec').forEach(function (c) { c.classList.toggle('on', on && c.id === 'ec-' + id); });
   $$('#demo-msg mark').forEach(function (k) { k.classList.toggle('on', on && k.dataset.day === id); });
+  var card = on && document.getElementById('ec-' + id);
+  if (card) { var r = card.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) card.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 }
 function setDemo(w) {
   if (w === demoW) return;

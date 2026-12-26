@@ -94,14 +94,14 @@ $JSC tests/adversarial_schedule.js -- engine.js   # schedule-copy trap: prints O
 
 `heldout_fresh_8080.json` is a script-generated set of synthetic pay weeks (no real people or employers) that `checks_perday.js` samples from.
 
-Browser tests drive the real page through its own buttons and fields at phone width. They check what a worker sees: the headline, result, amounts, draft message and screen-reader status. Open them through any local server (or from the live site), and the results print on the page:
+Browser tests drive the real page through its own buttons and fields, mostly at phone width. They check what a worker sees: the headline, result, amounts, draft message and screen-reader status. Open them through any local server (or from the live site), and the results print on the page:
 
 ```
 python3 -m http.server 8000
 # then open http://localhost:8000/tests/ui/flows.html, edge.html, final.html, release.html, home.html, viewport.html, tally.html
 ```
 
-They are 46 + 5 + 33 + 51 + 32 + 39 + 38 checks (244 total). `home.html` covers the landing page, home navigation and the interactive example. `tally.html` checks the half-hour strip: the marks, cards, wires and dated draft agree with the engine for both workers, survive rapid switching, fit a phone, and the old name is gone from public screens. `viewport.html` checks where things land on a 390 × 844 and a 375 × 667 phone (the next action is on the first screen, the first form field comes before any submit button, nothing sticky covers a result, the browser Print command prints the whole message), focus after route changes, typing into the form without losing your place, and that the landing copy stays accurate for both fictional workers. A few more checks and a larger set of generated cases were run during development but aren't included here.
+They are 46 + 5 + 33 + 51 + 32 + 39 + 69 checks (275 browser checks), plus the 98 engine checks above. `home.html` covers the landing page, home navigation and the interactive example. `tally.html` checks the half-hour strip: the marks, cards, wires and dated draft agree with the engine for both workers, survive rapid switching, fit a phone, and the old name is gone from public screens. It also measures the rendered text for both workers at ten widths from 320 to 1920 pixels and fails if any line overlaps another, runs off the screen or is cut off, and checks that a lit half hour on a phone has a 44-pixel tap area and scrolls its record into view. `viewport.html` checks where things land on a 390 × 844 and a 375 × 667 phone (the next action is on the first screen, the first form field comes before any submit button, nothing sticky covers a result, the browser Print command prints the whole message), focus after route changes, typing into the form without losing your place, and that the landing copy stays accurate for both fictional workers. A few more checks and a larger set of generated cases were run during development but aren't included here.
 
 ## Typeface
 

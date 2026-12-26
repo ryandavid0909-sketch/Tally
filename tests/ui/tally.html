@@ -156,6 +156,20 @@ var steps = [
   steps.push(function () { W.dispatchEvent(new W.Event('resize')); });
   steps.push(function () { var c = collide(D.getElementById('main'), D).concat(collide(D.querySelector('header'), D)); ok(c.length === 0, w + 'px Worker B: no text collisions', c.slice(0, 3).join(' | ')); });
 });
+// phone: a lit half hour is a 6px bar, but its tap area is 44px wide, and opening it brings its record into view
+steps.push(function () { F.width = 390; F.height = 844; W.location.hash = '#home'; });
+steps.push(function () { W.dispatchEvent(new W.Event('resize')); $('.who button[data-demo="a"]').click(); W.scrollTo(0, 0); });
+steps.push(function () {
+  var m = $('.sq .m[data-mark="wed"]'), r = m.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  var hit = [-21, -12, 0, 12, 21].every(function (dx) { var e = D.elementFromPoint(cx + dx, cy); return e && e.closest('.m') === m; });
+  ok(r.width < 12 && hit, 'phone: the lit bar is narrow but taps 21px either side of it still open it', Math.round(r.width) + 'px bar');
+  var c = $('#ec-wed').getBoundingClientRect(); ok(c.top > F.height, 'phone: Wednesday\u2019s record starts below the first screen', Math.round(c.top));
+  m.click();
+});
+steps.push(function () {
+  var c = $('#ec-wed').getBoundingClientRect();
+  ok($('.sq .m[data-mark="wed"]').getAttribute('aria-expanded') === 'true' && c.top >= 0 && c.bottom <= F.height + 1, 'phone: opening a lit half hour scrolls its record into view', Math.round(c.top) + '-' + Math.round(c.bottom));
+});
 steps.push(function () { ok(errors.length === 0, 'no script errors', errors.join(' | ')); });
 F.onload = function () {
   W = F.contentWindow; D = W.document; var i = 0;
