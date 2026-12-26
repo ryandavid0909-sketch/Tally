@@ -39,7 +39,7 @@ var CARGS = typeof arguments !== 'undefined' ? arguments : [];
   ok(r.state === 'salesDiffer', 'bug B: totals match but sales differ (' + r.state + ')');
   ok(function () { return r.absentLabels[0] === 'Paddle, Jan 14' && r.earlyLabels[0] === 'Membership, Jan 15'; }, 'bug B: names the absent and early sales');
   ok(function () { return /paid early, and when the Paddle, Jan 14 commission will be included/.test(r.requests[0]) && r.askCents === 0 && !/owed|owe /i.test(r.requests.join(' ')); }, 'bug B: neutral question, no amount claimed');
-  B.complete = false; r = T.check(B); ok(function () { return r.state === 'incomplete' && /full list/.test(r.requests[0]) && !r.named.length && !r.absentLabels; }, 'incomplete list: ask for the full list, name nothing missing');
+  B.complete = false; r = T.check(B); ok(function () { return r.state === 'incomplete' && /full list/.test(r.requests[0]) && !r.named.length && !(r.absentLabels || []).length; }, 'incomplete list: ask for the full list, name nothing missing');
   // records conflict before any all-clear
   r = T.check(base({ itemized: 'yes', complete: true, sales: [S('Paddle 1', '20.00', 'now', 1)], commissionLine: '25.00', gross: '385.00' }));
   ok(function () { return r.state === 'conflict' && /add up to \$20\.00/.test(r.requests[0]); }, 'listed sum != line: conflict');

@@ -97,18 +97,22 @@
     return finish(out, inp);
   }
 
-  // payroll's breakdown lists sales: identities and amounts are checked separately from the total
+  // payroll's breakdown lists sales: identities and amounts are checked separately from the total.
+  // Each sale keeps two independent facts: when the worker expects it (now, later, unknown) and whether the list shows it.
+  // Unknown timing is never turned into "expected now", "expected later" or "paid early".
   function itemized(out, sales, line, complete, per) {
     out.basis = 'itemized';
     var listed = sales.filter(function (s) { return s.listed; }), sl = sum(listed);
-    out.listedCents = sl; out.listedLabels = labels(listed);
+    out.listedCents = sl; out.listedLabels = labels(listed); out.complete = complete;
     sales.forEach(function (s) {
       s.status = s.listed ? (s.timing === 'now' ? 'paid' : s.timing === 'later' ? 'early' : 'paidUnknown') : (s.timing === 'now' ? (complete ? 'absent' : 'notListed') : s.timing === 'later' ? 'later' : 'open');
-      out.sales.push({ label: s.label, cents: s.c, status: s.status });
+      out.sales.push({ label: s.label, cents: s.c, status: s.status, timing: s.timing, listed: s.listed });
     });
-    var absent = sales.filter(function (s) { return s.status === 'absent'; }), early = sales.filter(function (s) { return s.status === 'early'; }),
-        paidUnk = sales.filter(function (s) { return s.status === 'paidUnknown'; }), open = sales.filter(function (s) { return s.status === 'open'; });
-    if (!listed.length) { out.state = 'pickListed'; return out; }
+    function by(st) { return sales.filter(function (s) { return s.status === st; }); }
+    var paid = by('paid'), absent = by('absent'), early = by('early'), paidUnk = by('paidUnknown'), open = by('open');
+    out.paidLabels = labels(paid); out.absentLabels = labels(absent); out.earlyLabels = labels(early); out.paidUnknownLabels = labels(paidUnk); out.openLabels = labels(open);
+    out.absentCents = sum(absent); out.paidUnknownCents = sum(paidUnk); out.earlyCents = sum(early);
+    if (!listed.length && line !== 0) { out.state = 'pickListed'; return out; }
     if (sl !== line) {   // a records conflict comes before any all-clear
       out.state = 'conflict';
       out.requests.push('Could you send the sales behind this check\u2019s ' + M(line) + ' commission line' + per + '? The sales I can see listed add up to ' + M(sl) + '.');
@@ -120,10 +124,16 @@
       if (early.length) out.requests.push('Could you also confirm whether the ' + list(labels(early)) + ' commission was paid early?');
       return out;
     }
+    function asks(withAbsent) {
+      var q = [];
+      if (early.length) q.push('whether the ' + list(labels(early)) + ' commission was paid early');
+      if (paidUnk.length) q.push('which pay period the ' + list(labels(paidUnk)) + ' commission on this check covers');
+      if (withAbsent && absent.length) q.push('when the ' + list(labels(absent)) + ' commission will be included');
+      return q.length ? 'Could you confirm ' + (q.length < 3 ? q.join(', and ') : q.slice(0, -1).join(', ') + ', and ' + q[q.length - 1]) + '?' : '';
+    }
     if (absent.length && (early.length || paidUnk.length)) {
       out.state = line === out.nowCents ? 'salesDiffer' : 'salesDifferTotal';
-      out.absentLabels = labels(absent); out.earlyLabels = labels(early.concat(paidUnk));
-      out.requests.push('Could you confirm whether the ' + list(out.earlyLabels) + ' commission was paid early, and when the ' + list(out.absentLabels) + ' commission will be included?');
+      out.requests.push(asks(true));
       return out;
     }
     if (absent.length) {
@@ -132,13 +142,72 @@
       return out;
     }
     if (early.length) {
-      out.state = 'early'; out.earlyLabels = labels(early);
+      out.state = 'early';
       out.requests.push('Could you confirm that the ' + list(out.earlyLabels) + ' commission was paid on this check, and which period it counts for?');
       return out;
     }
-    out.state = 'agrees'; out.paidUnknownLabels = labels(paidUnk);
+    out.state = 'agrees';
     if (open.length) out.requests.push('Could you confirm when the commission for ' + list(labels(open)) + ' pays out?');
     return out;
+  }
+  // The words a worker sees. Every equality stated here is checked by the caller's numbers; tests/commission_combos.js checks it again.
+  function describe(r) {
+    var C = M, L = r.paidCents, N = r.nowCents, d = { head: '', why: '', idle: null };
+    function j(a) { return list(a); }
+    var later = r.basis === 'itemized' ? r.sales.filter(function (x) { return x.status === 'later'; }).map(function (x) { return x.label; }) : r.laterLabels || [];
+    var laterNote = later.length ? ' Look for ' + j(later) + ' on a later check.' : '';
+    switch (r.state) {
+      case 'invalid': d.head = 'Check the amounts'; break;
+      case 'duplicate': d.head = 'Check for a sale entered twice'; d.why = 'Two entries have the same label and amount, which would double what you expect. Tally holds every amount until that\u2019s sorted out.'; d.idle = 'Sort out the sale entered twice first. Tally won\u2019t draft a request until then.'; break;
+      case 'unseparated': d.head = 'Hourly pay and commission aren\u2019t separated'; d.why = 'With only one total, a commission could hide missing hours, or the reverse. Tally won\u2019t check either until the lines are separate.'; break;
+      case 'mismatch': d.head = 'The lines don\u2019t add up to gross pay'; d.why = 'Hourly ' + C(r.mismatch.hourly) + ' + commission ' + C(r.mismatch.line) + ' \u2260 gross ' + C(r.mismatch.gross) + '.'; break;
+      case 'otherPeriod': d.head = 'This line is for an earlier period'; d.why = 'The stub says this commission is for an earlier period, so it can\u2019t show whether this period\u2019s sales were paid. It never offsets a gap in your hourly pay.'; break;
+      case 'blank': d.head = 'No commission line on this stub'; d.why = 'A blank line isn\u2019t the same as $0.00. The commission may have been left off, paid separately or not be due yet.'; break;
+      case 'nothing': d.head = 'No sales entered to compare'; d.why = 'Add the sales you expect commission for. Tally has nothing to compare the ' + C(L) + ' line with yet.'; d.idle = 'Add the sales you expect commission for, and Tally will draft a question if one is needed.'; break;
+      case 'pickListed': d.head = 'Tick the sales payroll\u2019s list shows'; d.why = 'You said payroll lists sales. Tick each sale that appears on that list, then say whether the list is complete.'; d.idle = 'Tick the sales on payroll\u2019s list, or choose \u201cNo, just a total\u201d, and Tally will draft a question if one is needed.'; break;
+      case 'conflict': d.head = 'The listed sales don\u2019t add up to the line'; d.why = 'The sales you ticked as listed add up to ' + C(r.listedCents) + ', but the line shows ' + C(L) + '. Until the records agree, Tally won\u2019t say this line is fine or name a missing sale.'; break;
+      case 'incomplete': d.head = 'Ask for the full list of sales'; d.why = 'The listed sales add up to the ' + C(L) + ' line, but payroll hasn\u2019t confirmed the list is every sale on this check, so Tally won\u2019t call any sale missing.'; break;
+      case 'salesDiffer': case 'salesDifferTotal': {
+        var inc = [];
+        if (r.earlyLabels.length) inc.push(j(r.earlyLabels) + ', which you expected on a later check');
+        if (r.paidUnknownLabels.length) inc.push(j(r.paidUnknownLabels) + ', whose payout timing you weren\u2019t sure about');
+        d.head = r.state === 'salesDiffer' ? 'The total matches. The sales don\u2019t.' : 'The sales on the list aren\u2019t the ones you expected';
+        d.why = (r.state === 'salesDiffer' ? 'You expected ' + C(N) + ' on this check and received ' + C(L) + '. ' : 'You expected ' + C(N) + ' on this check; the line is ' + C(L) + '. ') +
+          'The complete list includes ' + inc.join(', and ') + ', and leaves out ' + j(r.absentLabels) + ', which you expected on this check. ' +
+          (r.earlyLabels.length ? 'An early payout isn\u2019t necessarily a mistake, so ask rather than claim anything is owed.' : 'Ask which sales the line covers rather than claim anything is owed.');
+        break; }
+      case 'ask':
+        d.head = r.named.length ? 'Ask about the ' + r.named.join(', ') + ' commission \u00b7 ' + C(r.askCents) : 'Worth asking about \u00b7 ' + C(r.askCents);
+        d.why = 'You expect ' + C(N) + ' on this check and the line shows ' + C(L) + '. ' + (r.named.length ? 'Payroll\u2019s complete list doesn\u2019t include ' + j(r.named) + ', which you expected on this check.' : 'With one total and no list of sales, there\u2019s no basis to say which sale is missing. Ask for the breakdown.');
+        break;
+      case 'early':
+        d.head = 'A sale you expected later is on this check';
+        d.why = 'Your ' + C(L) + ' line matches the sales on payroll\u2019s list. The list includes ' + j(r.earlyLabels) + ', which you expected on a later check.' + (r.paidUnknownLabels.length ? ' It also includes ' + j(r.paidUnknownLabels) + ', whose payout timing you weren\u2019t sure about.' : '') + ' That may simply be early. Ask so the same sale isn\u2019t expected again later.';
+        break;
+      case 'timing':
+        d.head = 'Ask when the rest pays out';
+        d.why = 'You don\u2019t know yet when ' + j(r.unknownLabels) + ' pays out, so Tally doesn\u2019t treat it as missing. ' + (r.extraCents ? 'The line is ' + C(r.extraCents) + ' more than the ' + C(N) + ' you know is due now, but without a breakdown that can\u2019t be matched to a sale.' : 'The ' + C(L) + ' line equals the ' + C(N) + ' you know is due now.');
+        break;
+      case 'extra': d.head = 'The line is more than you expected now'; d.why = 'The line is ' + C(r.extraCents) + ' more than the ' + C(N) + ' you expected now. It may include a sale from an earlier period. It never offsets a gap in your hourly pay.'; break;
+      case 'agrees':
+        if (r.basis === 'itemized') {
+          if (r.paidUnknownLabels.length) {
+            d.head = 'The line matches payroll\u2019s list';
+            d.why = 'Your ' + C(L) + ' commission line matches the listed sales. You weren\u2019t sure when ' + j(r.paidUnknownLabels) + ' would pay out, but the breakdown shows it was included on this check.' + (r.paidLabels.length ? ' The sales you expected on this check (' + j(r.paidLabels) + ') are on the list too.' : '');
+          } else {
+            d.head = 'The commission line agrees with what\u2019s due now';
+            d.why = 'Your ' + C(L) + ' line matches the listed sales, which are the ' + C(N) + ' you expected on this check.';
+          }
+          if (r.openLabels.length) d.why += ' You don\u2019t know yet when ' + j(r.openLabels) + ' pays out.';
+        } else {
+          d.head = 'The commission line agrees with what\u2019s due now';
+          d.why = 'The ' + C(L) + ' line equals the ' + C(N) + ' you expect on this check' + (r.laterCents ? '; ' + C(r.laterCents) + ' (' + j(r.laterLabels) + ') is due later' : '') + '. Without a list of sales, that shows the total agrees, not which sales it paid.';
+        }
+        d.idle = 'Nothing to ask about this line.' + laterNote;
+        break;
+    }
+    if (d.idle === null && !r.requests.length) d.idle = 'Nothing to ask about this line.' + laterNote;
+    return d;
   }
   function finish(out, inp) {
     if (inp.overtime) {
@@ -148,5 +217,5 @@
     }
     return out;
   }
-  g.TallyCommission = { check: check, parseMoney: parseMoney, money: M };
+  g.TallyCommission = { check: check, describe: describe, parseMoney: parseMoney, money: M };
 })(typeof window !== 'undefined' ? window : this);
