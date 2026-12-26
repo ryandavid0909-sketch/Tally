@@ -1,0 +1,107 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tally identity and the half-hour strip</title></head>
+<body><pre id="out">running</pre><iframe id="f" src="../../index.html" width="1440" height="900"></iframe>
+<script>
+// The landing's half-hour strip, the marks, the evidence cards and the dated message must all agree with the engine and with each other,
+// for both fictional workers, through rapid switching, and at phone width. The rename must not leave the old name on public screens.
+// Run: Chrome --headless --dump-dom http://localhost:PORT/tests/ui/tally.html  (results appear in #out)
+var F = document.getElementById('f'), W, D, log = [], pass = 0, fail = 0, errors = [];
+function ok(c, name, extra) { if (c) pass++; else fail++; log.push((c ? 'PASS ' : 'FAIL ') + name + (c ? '' : ' | ' + (extra || ''))); }
+function $(s) { return D.querySelector(s); } function $$(s) { return Array.prototype.slice.call(D.querySelectorAll(s)); }
+function txt(s) { var e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+function box(e) { return e.getBoundingClientRect(); }
+var E;
+function engine() {
+  var SP = W.ShiftProof, wk = [['mon','2027-01-11','16:00','21:00',0],['wed','2027-01-13','16:00','21:30',0],['fri','2027-01-15','17:00','22:00',0],['sat','2027-01-16','09:00','15:00',30]];
+  var inp = function (src) { return { rate: 16.48, payType: 'hourly', workweekStart: 0, period: { start: '2027-01-10', end: '2027-01-16' }, recordSource: src, shifts: wk.map(function (s) { return { id: s[0], date: s[1], in: s[2], out: s[3], breakMin: s[4] }; }), stub: { regHours: 19.5, otHours: 0, gross: 321.36 } }; };
+  var evA = { 'paid:mon': '4.5', 'ded:mon': '30', 'paid:wed': '5', 'ded:wed': '30', 'paid:fri': '4.5', 'ded:fri': '30', 'paid:sat': '5.5', 'ded:sat': '30', 'took:mon': 'worked', 'took:wed': 'worked', 'took:fri': 'worked' };
+  var evB = { 'paid:mon': '4.5', 'ded:mon': '0', 'paid:wed': '5', 'ded:wed': '0', 'paid:fri': '4.5', 'ded:fri': '0', 'paid:sat': '5.5', 'ded:sat': '30' }, shots = { mon: ['16:00', '20:30'], wed: ['16:00', '21:00'], fri: ['17:00', '21:30'] };
+  Object.keys(shots).forEach(function (d) { evB['proof:' + d] = { start: { kind: 'exact', t: shots[d][0] }, end: { kind: 'exact', t: shots[d][1] } }; });
+  return { a: SP.investigate(inp('memory'), evA), b: SP.investigate(inp('schedule'), evB), M: SP._internal.money };
+}
+function marksAt(w) {   // where each mark sits in its own shift, once the move has finished
+  return $$('.hr').filter(function (r) { return r.querySelector('.m'); }).map(function (r) {
+    var bars = Array.prototype.slice.call(r.querySelectorAll('.sq>*')), m = r.querySelector('.m'), mr = box(m), last = Math.max.apply(null, bars.map(function (b) { return box(b).right; }));
+    var first = Math.min.apply(null, bars.map(function (b) { return box(b).left; }));
+    return { mid: mr.left > first + 20 && mr.right < last - 20, end: Math.abs(mr.right - last) < 1.5, id: m.dataset.mark };
+  });
+}
+var steps = [
+  function () { W.onerror = function (m) { errors.push(m); }; E = engine();
+    // headless --dump-dom runs on a virtual clock that does not advance CSS transitions: test the settled geometry, not the motion
+    var nt = D.createElement('style'); nt.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; D.head.appendChild(nt);
+    ok(D.title === 'Tally \u2014 Check your hourly paycheck', 'landing title is the new name with its description', D.title);
+    ok(/^Tally/.test($('a.brand').getAttribute('aria-label')) && /Tally/.test(txt('a.brand')) && /Check your hourly paycheck/.test(txt('a.brand')), 'brand link is named Tally and carries the descriptive line');
+    ok(!/Missing Minutes/.test(D.body.innerText), 'the old name is not on the landing');
+    var link = D.querySelector('link[rel=icon]'); ok(link && /8C9BFF/i.test(decodeURIComponent(link.href)), 'favicon is the Tally mark');
+    var hrs = $$('.hr'), bars = $$('.sq>*'); ok(hrs.length === 4 && bars.length === 42, 'the strip shows 42 half hours across four shifts (21 hours on the notes)', hrs.length + ' shifts, ' + bars.length + ' bars');
+    ok($$('.sq .m').length === 3 && $$('.sq .m.sup').length === 3, 'three of the half hours are marks, all worth asking for Worker A');
+    var cards = $$('#demo-evid .ec'); ok(cards.length === 3 && cards.every(function (c) { return /Shift note/.test(c.textContent); }), 'three evidence cards, one per mark, each showing the shift note');
+    var sum = cards.reduce(function (n, c) { return n + Math.round(parseFloat(c.querySelector('footer b').textContent.replace(/[^\d.]/g, '')) * 100); }, 0);
+    ok(sum === E.a.conclusion.supportedCents && txt('#demo-verdict .big') === E.M(sum), 'card amounts add up to the verdict and to the engine', sum + ' vs ' + E.a.conclusion.supportedCents);
+    var line = E.a.message.split('\n').filter(function (l) { return /^Could you check/.test(l); })[0];
+    ok(line && txt('#demo-msg p') === line, 'the dated draft line is the engine\u2019s own message, word for word', txt('#demo-msg p'));
+    ok($$('#demo-msg mark').length === 3 && $$('#demo-msg mark').map(function (m) { return m.dataset.day; }).join() === 'mon,wed,fri', 'each date in the draft is tied to its mark');
+    var at = marksAt('a'); ok(at.length === 3 && at.every(function (x) { return x.mid && !x.end; }), 'Worker A: each mark sits inside its shift, where a break would be', JSON.stringify(at));
+    var m = $('.sq .m[data-mark="wed"]'); m.click();
+    ok(m.getAttribute('aria-expanded') === 'true' && $('#ec-wed').classList.contains('on') && $('#demo-msg mark[data-day="wed"]').classList.contains('on') && $$('.ec.on').length === 1, 'opening a mark lights its card and its date in the draft, and nothing else');
+    ok(m.getAttribute('aria-controls') === 'ec-wed' && /Wednesday 1\/13/.test(m.getAttribute('aria-label')), 'the mark names its day and controls its card', m.getAttribute('aria-label'));
+    m.click(); ok(m.getAttribute('aria-expanded') === 'false' && $$('.ec.on').length === 0, 'opening it again closes it');
+    var st = txt('#status'); $('.who button[data-demo="b"]').click();
+    ok(txt('#status') === st, 'switching workers does not add a second announcement beyond the verdict region');
+  },
+  function () {},   // let the move run
+  function () {},
+  function () {
+    var at = marksAt('b'); ok(at.length === 3 && at.every(function (x) { return x.end; }), 'Worker B: each mark has moved to the end of its shift, where an early clock-out would be', JSON.stringify(at));
+    ok($$('.sq .m.expl').length === 3 && $$('.sq .m.sup').length === 0, 'B marks are explained');
+    var cards = $$('#demo-evid .ec'); ok(cards.length === 3 && cards.every(function (c) { return /Clock screenshot/.test(c.textContent) && /Explained/.test(c.textContent) && /Schedule said/.test(c.textContent); }), 'B cards show the clock-out and the schedule it corrects');
+    ok(/Out 8:30 PM/.test(txt('#ec-mon')) && /Schedule said 9:00 PM/.test(txt('#ec-mon')), 'Monday card: out 8:30 PM, schedule said 9:00 PM');
+    ok(/not needed/.test(txt('#demo-msg')) && $$('#demo-msg mark').length === 0 && !/\$/.test(txt('#demo-msg')), 'B draft says no message is needed and names no amount');
+    ok(txt('#demo-verdict .big') === '$0.00' && $('#demo-open').getAttribute('href') === '#b/compare/all' && $('#hero-ex').getAttribute('href') === '#b', 'B verdict, full-check link and Explore link agree');
+    ok(!/worked 21|21 hours worked/i.test(D.body.innerText), 'nothing says Worker B worked 21 hours');
+    // rapid switching: five clicks inside 100 ms must end in one consistent state
+    ['a', 'b', 'a', 'b', 'a'].forEach(function (k) { $('.who button[data-demo="' + k + '"]').click(); });
+  },
+  function () {},
+  function () {},
+  function () {
+    var pressed = $$('.who button[aria-pressed="true"]');
+    ok(pressed.length === 1 && pressed[0].dataset.demo === 'a' && $$('.sq .m.sup').length === 3 && !$('#demo-rows').classList.contains('b') && txt('#demo-verdict .big') === '$24.72' && $('#demo-open').getAttribute('href') === '#a/compare/all' && /Shift note/.test(txt('#ec-fri')), 'after rapid switching the switch, marks, verdict, card and link all say Worker A');
+    var at = marksAt('a'); ok(at.every(function (x) { return x.mid; }), 'and the marks are back inside their shifts', JSON.stringify(at));
+    ok($$('#demo-wires path').length === 3, 'three wires tie the marks to their cards on a wide screen');
+    var bad = $$('#demo-wires path').filter(function (p, i) { var c = $$('#demo-evid .ec')[i], m = $$('.sq .m')[i], cb = box(c), mb = box(m), d = p.getAttribute('d').match(/-?[\d.]+/g).map(Number), day = box($('#demo-day'));
+      return Math.abs(d[0] + day.left - (mb.left + mb.width / 2)) > 2 || Math.abs(d[6] + day.left - (cb.left + cb.width / 2)) > 2; });
+    ok(bad.length === 0, 'each wire starts at its mark and ends at its card', bad.length);
+    F.width = 390; F.height = 844;
+  },
+  function () { W.dispatchEvent(new W.Event('resize')); },   // the virtual clock does not deliver the resize itself; a real browser does (checked over CDP)
+  function () {
+    var bars = $$('.sq>*'), r = W.innerWidth;
+    ok(W.innerWidth === 390 && bars.every(function (b) { return box(b).right <= r + 0.5 && box(b).width >= 4; }), 'phone: all 42 half hours fit and stay at least 4px wide', Math.min.apply(null, bars.map(function (b) { return box(b).width; })).toFixed(1));
+    ok($$('.sq .m').every(function (m) { var b = box(m); return b.height >= 44 || (b.height >= 24 && m.offsetWidth > 0); }), 'phone: marks are tall enough to hit');
+    ok($$('#demo-wires path').length === 0 && $$('#demo-evid .ec').every(function (c) { return c.style.left === ''; }), 'phone: no wires, the cards stack in order');
+    var c = $$('main a').filter(function (a) { return /Check my paycheck/.test(a.textContent); })[0], x = $('#hero-ex');
+    ok(box(c).bottom <= 319 && box(x).bottom <= 383, 'phone: landing actions no lower than the frozen build (319 / 383)', Math.round(box(c).bottom) + ' / ' + Math.round(box(x).bottom));
+    ok(/fictional/i.test($('#demo-h').textContent) && $('#demo-h').offsetParent !== null, 'phone: the demo is visibly labelled fictional');
+    var wide = $$('body *').filter(function (e) { return box(e).right > W.innerWidth + 1; }); ok(wide.length === 0, 'phone: nothing wider than the screen', wide.slice(0, 3).map(function (e) { return e.tagName + '.' + e.className; }).join());
+    W.location.hash = '#a';
+  },
+  function () { ok(/Tally/.test(D.title) && !/Missing Minutes/.test(D.title + D.body.innerText), 'Example A page uses the new name only', D.title); W.location.hash = '#me'; },
+  function () { ok(/Tally/.test(D.title) && !/Missing Minutes/.test(D.title + D.body.innerText), 'personal check uses the new name only', D.title); W.location.hash = '#a/compare/all'; },
+  function () {
+    ok(/1 bar = 30 minutes/.test(txt('.legend')), 'the week chart key matches the half-hour bars');
+    var seg = $$('.seg.sup'); ok(seg.length === 3 && seg.every(function (s) { var l = parseFloat(s.style.left); return l > 5 && l < 60; }), 'in the full check, the deducted breaks are drawn inside the shift, not at its end', seg.map(function (s) { return s.style.left; }).join());
+    W.location.hash = '#b/compare/all';
+  },
+  function () {
+    ok($$('.ghost').length === 3 && $$('.seg.sup').length === 0 && /scheduled, not worked/.test(txt('h1')), 'Worker B full check: three scheduled half hours shown as not worked, none worth asking');
+    ok(errors.length === 0, 'no script errors', errors.join(' | '));
+    W.location.hash = '#home';
+  }
+];
+F.onload = function () {
+  W = F.contentWindow; D = W.document; var i = 0;
+  (function next() { if (i >= steps.length) { document.getElementById('out').textContent = 'RESULT ' + pass + ' passed, ' + fail + ' failed\n' + log.join('\n'); return; }
+    try { steps[i](); } catch (e) { fail++; log.push('FAIL step ' + i + ' threw: ' + e.message); } i++; setTimeout(next, 400); })();
+};
+</script></body></html>

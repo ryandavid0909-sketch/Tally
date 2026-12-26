@@ -35,14 +35,14 @@ var steps = [
     ok(E.M(o.expectedGross) === '$346.08' && E.M(o.stubGross) === '$321.36' && E.M(Math.abs(o.diffCents)) === '$24.72', 'engine values are the documented example');
     ok($('.who button[data-demo="a"]').getAttribute('aria-pressed') === 'true' && $('.who button[data-demo="b"]').getAttribute('aria-pressed') === 'false', 'Worker A selected first');
     ok(txt('#demo-verdict .big') === E.M(E.a.conclusion.supportedCents), 'A verdict equals engine supported amount', txt('#demo-verdict .big'));
-    ok($$('.sq i.m.sup').length === 3 && $$('.sq i.m.expl').length === 0, 'A marks three deducted half hours as worth asking');
+    ok($$('.sq .m.sup').length === 3 && $$('.sq .m.expl').length === 0 && $$('.sq .m').every(function (m) { return m.tagName === 'BUTTON' && /worth asking/i.test(m.getAttribute('aria-label')); }), 'A marks three deducted half hours as worth asking (each an inspectable button that says so)');
     ok($('#demo-verdict').getAttribute('aria-live') === 'polite', 'verdict changes are announced');
   },
   function () { $('.who button[data-demo="b"]').click(); },
   function () {
     ok($('.who button[data-demo="b"]').getAttribute('aria-pressed') === 'true' && $('.who button[data-demo="a"]').getAttribute('aria-pressed') === 'false', 'switch selects Worker B');
     ok(E.b.conclusion.type === 'noGap' && txt('#demo-verdict .big') === '$0.00', 'B verdict is nothing to ask for, as the engine says', E.b.conclusion.type + ' ' + txt('#demo-verdict .big'));
-    ok($$('.sq i.m.sup').length === 0 && $$('.sq i.m.expl').length === 3, 'B reconciles the same half hours as explained');
+    ok($$('.sq .m.sup').length === 0 && $$('.sq .m.expl').length === 3 && $$('.sq .m').every(function (m) { return /explained/i.test(m.getAttribute('aria-label')) && !/worth asking/i.test(m.getAttribute('aria-label')); }), 'B reconciles the same half hours as explained (and their names say so)');
     ok(/schedule/i.test(txt('#demo-verdict')) && !/stole|wage theft|owed/i.test(txt('#demo-verdict')), 'B explains the schedule without accusing anyone');
     ok($('#demo-open').getAttribute('href') === '#b/compare/all', 'full-check link follows the selected worker');
     ok(txt('.ledger').replace(/\s/g, '').indexOf('$24.72') >= 0, 'same stub difference stays visible for B');
