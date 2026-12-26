@@ -805,17 +805,30 @@ function entryHTML() {
   h += '</div>' + fe('shifts') + '<button class="btn" id="add-shift" data-act="add">Add a shift</button></fieldset>';
   if (warns.length) h += '<div class="notice" role="note"><b>Check before comparing:</b><ul style="margin:4px 0 0;padding-left:18px">' + warns.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
   h += sofarHTML(inp, pre);
-  var need = [], ready;
+  var need = needList(inp), ready = !need.length && !(pre.errors || []).length && !pre.invalid;
+  if (need.length) h += '<p class="needed" id="needed">' + neededText(need) + '</p>';
+  h += '<div class="actions go' + (ready ? ' ready' : '') + '"><button class="btn primary" data-act="investigate"' + (need.length ? ' aria-describedby="needed"' : '') + '>Compare with my stub</button>' + (inp.shifts.length || inp.rate ? '<button class="btn quiet" data-act="clear">Clear everything</button>' : '') + '</div>' +
+    '<p class="fine">Use the rate printed on your stub. Missing Minutes doesn\u2019t assume a minimum wage or decide what the law requires.</p></div>';
+  return h;
+}
+function needList(inp) {
+  var st = inp.stub, need = [];
   if (!inp.period.start || !inp.period.end) need.push('pay period dates');
   if (inp.rate === '' || inp.rate == null) need.push('hourly rate');
   if (st.regHours === '' || st.regHours == null) need.push('regular hours');
   if (st.gross === '' || st.gross == null) need.push('gross pay');
   if (!inp.shifts.length) need.push('at least one shift');
-  ready = !need.length && !(pre.errors || []).length && !pre.invalid;
-  if (need.length) h += '<p class="needed" id="needed"><b>Still needed:</b> ' + esc(need.join(', ').replace(/, ([^,]*)$/, ' and $1')) + '.</p>';
-  h += '<div class="actions go' + (ready ? ' ready' : '') + '"><button class="btn primary" data-act="investigate"' + (need.length ? ' aria-describedby="needed"' : '') + '>Compare with my stub</button>' + (inp.shifts.length || inp.rate ? '<button class="btn quiet" data-act="clear">Clear everything</button>' : '') + '</div>' +
-    '<p class="fine">Use the rate printed on your stub. Missing Minutes doesn\u2019t assume a minimum wage or decide what the law requires.</p></div>';
-  return h;
+  return need;
+}
+function neededText(need) { return '<b>Still needed:</b> ' + esc(need.join(', ').replace(/, ([^,]*)$/, ' and $1')) + '.'; }
+function refreshEntryStatus() {
+  // keeps the summary, the "Still needed" line and the submit state current while typing, without re-rendering the form (focus and caret stay put)
+  var main = $('#main'), so = main.querySelector('.sofar'), go = main.querySelector('.go'); if (!so || !go) return;
+  var inp = S.me.input, pre = SP.investigate(inp, {}), t = document.createElement('div'); t.innerHTML = sofarHTML(inp, pre); so.parentNode.replaceChild(t.firstChild, so);
+  var need = needList(inp), nd = document.getElementById('needed'), b = go.querySelector('[data-act="investigate"]');
+  if (need.length) { if (!nd) { nd = document.createElement('p'); nd.className = 'needed'; nd.id = 'needed'; go.parentNode.insertBefore(nd, go); } nd.innerHTML = neededText(need); b.setAttribute('aria-describedby', 'needed'); }
+  else { if (nd) nd.parentNode.removeChild(nd); b.removeAttribute('aria-describedby'); }
+  go.classList.toggle('ready', !need.length && !(pre.errors || []).length && !pre.invalid);
 }
 function sofarHTML(inp, pre) {
   // a live summary of what has been entered: the engine's own totals once the entries are complete
@@ -865,12 +878,14 @@ function onEntryInput(e) {
     setPath(inp, t.dataset.f, v);
     if (inp.rateChange && !inp.rateChange.date && !inp.rateChange.newRate) delete inp.rateChange;
     if (/^(rate|period|stub|rateChange|workweekStart|payType)/.test(t.dataset.f)) ['rateLines', 'extraDay'].forEach(function (k) { delete me.ev[k]; });
-    if (/^period/.test(t.dataset.f) && e.type === 'change') renderMain(t.id);
+    // Chrome fires "change" as soon as a typed date is complete (year 0002 after one digit); re-rendering then would send the next keystrokes to the month
+    if (/^period/.test(t.dataset.f) && e.type === 'change') { if (document.activeElement === t) { t.dataset.rerender = '1'; refreshEntryStatus(); } else renderMain(t.id); return; }
   } else if (t.dataset.s != null) {
     var s = inp.shifts[+t.dataset.s], old = {}; for (var k in s) old[k] = s[k];
     s[t.dataset.p] = t.value;
     if (fp(old) !== fp(s)) invalidateShift(s, old);
   }
+  if (mode === 'me' && S.me.step === 'entry') refreshEntryStatus();
 }
 function newShift(date) {
   var me = S.me, prev = me.input.shifts[me.input.shifts.length - 1], u = me.usual || {};
@@ -1123,7 +1138,9 @@ document.addEventListener('click', function (e) {
 document.addEventListener('change', function (e) { if (e.target.id === 'ww-inline' && e.target.value !== '') { S.me.input.workweekStart = +e.target.value; ['rateLines', 'extraDay'].forEach(function (k) { delete S.me.ev[k]; }); render(true); } });
 document.addEventListener('input', function (e) { if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true' && !(mode === 'me' && S.me.step === 'entry')) e.target.removeAttribute('aria-invalid'); if (e.target.id === 'msg') { var dd = draftFor(); dd.text = e.target.value; dd.edited = dd.text !== dd.base; return; } if (mode === 'me' && S.me.step === 'entry') onEntryInput(e); });
 document.addEventListener('focusout', function (e) {
-  var t = e.target; if (!(mode === 'me' && S.me.step === 'entry' && t.dataset && t.dataset.s != null && /^(date|in|out)$/.test(t.dataset.p))) return;
+  var t = e.target;
+  if (t.dataset && t.dataset.rerender && mode === 'me' && S.me.step === 'entry') { var nx = e.relatedTarget && e.relatedTarget.id; delete t.dataset.rerender; setTimeout(function () { renderMain(nx && document.getElementById(nx) ? nx : null); }, 0); return; }
+  if (!(mode === 'me' && S.me.step === 'entry' && t.dataset && t.dataset.s != null && /^(date|in|out)$/.test(t.dataset.p))) return;
   var next = e.relatedTarget && e.relatedTarget.id; if (t.dataset.p === 'date') sortShifts();
   setTimeout(function () { renderMain(next && document.getElementById(next) ? next : null); }, 0);
 });

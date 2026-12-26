@@ -64,6 +64,19 @@ var steps = [
     ok(/Still needed: pay period dates, hourly rate, regular hours, gross pay and at least one shift/.test(txt('#needed')), 'what is still needed is said next to the button', txt('#needed'));
     ok($('.gather') && !$('.gather').open, 'the checklist is one closed line, not a block of text');
     ok(D.documentElement.scrollHeight <= 2200, 'empty form is shorter (first redesign 2545px)', D.documentElement.scrollHeight);
+    // typing a date: Chrome fires "change" once the typed date is complete, even at year 0002 after one digit of the year
+    var ev = function (e, t) { e.dispatchEvent(new W.Event(t, { bubbles: true })); };
+    ps.focus(); ps.value = '0002-01-10'; ev(ps, 'input'); ev(ps, 'change');
+    ok($('#f-ps') === ps && D.activeElement === ps, 'a date still being typed does not re-render the form under the cursor');
+    ps.value = '2027-01-10'; ev(ps, 'input'); ev(ps, 'change'); $('#f-rate').focus();
+  },
+  function () {
+    var rate = $('#f-rate');
+    ok(D.activeElement === rate, 'leaving the date field re-renders once and keeps focus on the field you moved to', D.activeElement && D.activeElement.id);
+    rate.value = '16.48'; rate.dispatchEvent(new W.Event('input', { bubbles: true }));
+    ok($('#f-rate') === rate && D.activeElement === rate, 'typing the rate keeps the same field focused');
+    ok(/1 of 5 entered/.test(txt('.sofar h2')) && /Still needed: pay period dates, regular hours, gross pay and at least one shift\./.test(txt('#needed')), 'the summary count and the still-needed line update while typing', txt('.sofar h2') + ' | ' + txt('#needed'));
+    rate.blur();
     setv('#f-ps', '2027-01-10'); setv('#f-pe', '2027-01-16'); setv('#f-rate', '16.48'); setv('#f-reg', '19.5'); setv('#f-gross', '321.36');
   },
   function () { setv('#u-in', '16:00'); setv('#u-out', '21:00'); setv('#u-brk', ''); },
