@@ -79,9 +79,11 @@ Engine tests use JavaScriptCore (`jsc`, built into macOS):
 JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc
 $JSC tests/regress_v3.js -- engine.js        # 35 targeted regressions
 $JSC tests/regress_final.js -- engine.js     # 13 regressions (messages, overnight workweek, period end)
-$JSC tests/checks_perday.js -- engine.js     # 50 break-deduction controls
-$JSC tests/adversarial_schedule.js -- engine.js
+$JSC tests/checks_perday.js -- engine.js     # 50 break-deduction controls, drawn from tests/heldout_fresh_8080.json
+$JSC tests/adversarial_schedule.js -- engine.js   # schedule-copy trap: prints OK if no false reassurance
 ```
+
+`heldout_fresh_8080.json` is a script-generated set of synthetic pay weeks (no real people or employers) that `checks_perday.js` samples from.
 
 Browser tests drive the real page through its own buttons and fields at phone width. They check what a worker sees: the headline, result, amounts, draft message and screen-reader status. Open them through any local server (or from the live site), and the results print on the page:
 
