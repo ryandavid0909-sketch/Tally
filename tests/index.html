@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Run the browser checks · Tally</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:760px;padding:28px 18px 60px;font:16px/1.5 system-ui,sans-serif;color:#15171e;background:#fafaf8}
+nav,li{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}nav{font-size:14px}
+a{color:#2542ae;text-underline-offset:3px}h1{line-height:1.1;letter-spacing:-.04em;margin:2rem 0 .8rem;font-size:clamp(2rem,6vw,3rem)}
+button{padding:14px 20px;background:#213fb1;color:white;border:0;border-radius:8px;font:inherit;font-weight:bold;cursor:pointer}
+button:disabled{background:#565e70}li{border-top:1px solid #d4d6dd;padding:13px 0}ul{padding:0}
+output{display:block;margin:18px 0;font-weight:650}span{font-variant-numeric:tabular-nums}small{color:#494e5c}iframe{position:fixed;left:-5000px;top:0;width:1280px;height:1000px;border:0;pointer-events:none}
+</style>
+<nav><a href="../">← Tally</a><a href="https://github.com/ryandavid0909-sketch/Tally/tree/main/tests">Code, logs and engine checks</a></nav>
+<h1>Run the browser checks</h1>
+<p>Seven suites exercise Tally with fictional paychecks. Keep this tab active while they run. Select a suite to open its full results separately.</p>
+<button id="start" type="button">Run 275 checks</button>
+<output id="status" role="status">Ready to test this browser.</output>
+<ul id="list"></ul>
+<small>These tests check interface behavior. They do not measure accuracy on real paychecks. The release logs are from Chrome. Results can differ by browser.</small>
+<noscript>JavaScript is required to run these tests.</noscript>
+<script>
+const suites = [
+ ['flows',46,'Paycheck walkthroughs'],['edge',5,'Edge cases'],['final',33,'Personal entry and drafts'],
+ ['release',51,'Overtime and evidence'],['home',32,'Landing and navigation'],
+ ['viewport',39,'Phone layout and focus'],['tally',69,'Hour strips and interactions']
+];
+const start = document.querySelector('#start'), summary = document.querySelector('#status');
+for (const item of suites) {
+  const li = document.createElement('li'), link = document.createElement('a'), result = document.createElement('span');
+  link.href = 'ui/'+item[0]+'.html';
+  link.textContent = item[2];
+  link.target = '_blank';
+  link.rel = 'noopener';
+  result.textContent = item[1]+' checks';
+  li.append(link,result);
+  document.querySelector('#list').append(li);
+  item.push(result);
+}
+function execute(name) {
+  return new Promise(resolve => {
+    const frame = document.createElement('iframe');
+    frame.tabIndex = -1;
+    frame.setAttribute('aria-hidden','true');
+    frame.title = name+' test session';
+    frame.src = 'ui/'+name+'.html';
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const text = frame.contentDocument?.getElementById('out')?.textContent || '';
+      const match = /^RESULT (\d+) passed, (\d+) failed/.exec(text);
+      if (match || Date.now()-started > 90000) {
+        clearInterval(timer);
+        frame.remove();
+        resolve(match);
+      }
+    }, 200);
+    document.body.append(frame);
+  });
+}
+start.onclick = async () => {
+  start.disabled = true;
+  let passed = 0, complete = 0;
+  for (const item of suites) item[3].textContent = 'Waiting';
+  for (const [name,count,label,result] of suites) {
+    summary.textContent = 'Running '+label.toLowerCase()+'…';
+    result.textContent = 'Running…';
+    const match = await execute(name);
+    if (!match || Number(match[1])+Number(match[2]) !== count) {
+      result.textContent = match ? 'Unexpected count' : 'Timed out';
+      continue;
+    }
+    passed += Number(match[1]);
+    complete++;
+    result.textContent = match[1]+' passed, '+match[2]+' failed';
+  }
+  start.disabled = false;
+  summary.textContent = passed+' of 275 passed. '+complete+' of 7 suites completed.';
+  start.focus({preventScroll:true});
+};
+</script>
+</html>

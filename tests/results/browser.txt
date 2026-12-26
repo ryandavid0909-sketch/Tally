@@ -1,0 +1,291 @@
+RESULT 46 passed, 0 failed
+PASS A opens on the question headline
+PASS A: paid-by-day unknown before compare
+PASS A: no per-day dollars before evidence
+PASS $24.72 shown exactly once at first
+PASS Compare timecard is the action
+PASS compare reveals three open 30-minute segments
+PASS Saturday matches
+PASS next question is about Monday
+PASS focus moves to the new question
+PASS Monday alone supports $8.24 (partial)
+PASS $16.48 stays open
+PASS Monday segment solid, two still hatched
+PASS status region announces the change
+PASS undo both checks returns to the start
+PASS taking the break explains Monday
+PASS heading reflects two open days
+PASS all three: three deductions worth asking about
+PASS headline answers the question
+PASS payroll message names days, neutral
+PASS edits survive the copy
+PASS copy gives feedback or falls back to selection
+PASS B starts fresh with the same gap
+PASS B: same three segments
+PASS B asks for proof of Monday
+PASS Monday corrected: concern disappears, original shown dashed
+PASS B: hours match after corrections
+PASS switching back keeps A state
+PASS personal workspace opens clean
+PASS empty form shows an error summary
+PASS focus moves to the error summary
+PASS period gives seven day chips
+PASS tap a day + repeat makes two shifts
+PASS equal start and end is caught
+PASS personal: 12.5 h recorded vs 12 paid
+PASS asks for paid hours per day
+PASS a deducted break leads to a per-day break question
+PASS clock times + worked through: supported
+PASS editing a shift clears its stale answers
+PASS stale break answer no longer counts
+PASS a shift outside the period is flagged before comparing
+PASS a 23-hour overnight typo is flagged
+PASS 4:75 is rejected, not read as 5.25 h
+PASS personal data survives visiting the example
+PASS no control overflows the 390px viewport
+PASS no resources beyond local engine and embedded assets
+PASS no script errors
+RESULT 5 passed, 0 failed
+Mixed 1 h worth checking with payroll Explained$8.24Supported$16.48on your accountStill open$0.00 Two deductions worth asking about
+PASS Mixed dates support only 60 minutes
+PASS bare example after replay
+PASS error summary jumps to rate
+PASS 8 breaks to check
+PASS all eight give $80
+RESULT 33 passed, 0 failed
+COUNT {"fields":11,"taps":10}
+PASS what-to-gather box explains gross vs take-home
+PASS annotated sample stub is available on request
+PASS workweek start defaults to "I don’t know", not Sunday
+PASS usual shift fills nonconsecutive days once
+PASS paid-hours form offers fill-empty-days
+PASS fill-empty-days fills and reports
+PASS preview heading shown beside the question
+PASS no answer preselected before the worker chooses
+PASS Mon worked preview: $9.30, up to $18.60 open
+PASS Mon took preview: nothing yet
+PASS admits payroll may not be able to establish work during an automatic deduction
+PASS committed Monday equals its preview
+PASS committed Wednesday equals its preview
+PASS Fri took → $9.30 remains worth checking
+PASS Fri worked → $18.60
+PASS Fri unsure keeps Monday and leaves Friday open
+PASS only the two chosen answers were recorded
+PASS sanity: amounts moved only after choosing
+PASS message asks about Monday
+PASS message leaves out the explained Wednesday
+PASS Friday is a record request, not a claim
+PASS message does not lead with the 18-hour total
+PASS message stays neutral
+PASS result shows what each amount rests on
+PASS basis lists record, statement and what is unknown
+PASS explained day is labelled explained
+PASS stale draft warning after an answer changes
+PASS copy is marked unavailable while the draft may be stale
+PASS pressing copy explains why it is blocked
+PASS user edit is not overwritten
+PASS keep my edits restores copy and keeps text
+PASS nothing written to storage
+PASS no worker data in the URL
+RESULT 51 passed, 0 failed
+-- Example switch keeps the live region in sync with the current worker
+PASS fresh B drops A result
+PASS restored A announces the supported amount
+PASS restored B announces its own conclusion
+-- hash routes (the same hashchange handler Back and Forward fire; real Back is not tested inside an iframe)
+PASS starts on Example A
+PASS switch opens B
+PASS route #a shows A
+PASS route #b shows B
+-- M6 overnight, workweek unknown (crosses the November clock change)
+PASS headline names the next step
+PASS result card asks for the workweek start
+PASS amount shown only as an estimate with its start day
+PASS draft exists, asks for the workweek and demands no amount
+PASS screen reader hears the same decision
+PASS daylight-saving change on the overnight shift is flagged
+PASS unknown: no "matches" next to "depends on"
+PASS choosing Monday clears the uncertainty
+PASS Monday start shows the overtime difference
+PASS draft now asks about the overtime, not the start day
+PASS copy is available
+PASS status follows the known start
+PASS back to "I don’t know" restores the uncertainty
+PASS a start day that fits gives the plain match and no draft
+-- second case, February, no clock change
+PASS headline names the next step
+PASS says which start day fits
+PASS no clock-change warning
+PASS feb: no "matches" next to "depends on"
+PASS Saturday start: plain match
+PASS Sunday start: $60 apart, and the draft asks for the daily records
+-- front desk: no workweek sensitivity, blank breaks, preview, edited draft
+PASS break field says blank when not sure
+PASS no workweek warning when it doesn’t matter
+PASS blank break means the deduction is asked about
+PASS after an answer, focus lands on something on screen, not the page body
+PASS Friday previews show $9.30 and $18.60
+PASS previews change nothing
+PASS "not sure": $9.30 supported, $9.30 open
+PASS draft raises Monday, asks for Friday’s record, leaves Wednesday out
+PASS one sign-off
+PASS edited draft is held, not overwritten, when an answer changes
+PASS the worker’s own words are kept
+PASS updated message raises both days
+PASS print uses the full current draft
+PASS nothing written to storage or the URL
+PASS revised rate recalculates amounts ($20.00 for two breaks)
+PASS a removed shift takes its answers and its date out of the screen and draft
+-- M3 memory only, no daily timecard
+PASS leads with the records request
+PASS no open amount presented; nothing supported
+PASS says the difference is not yet a supported amount
+PASS draft asks for the dated records, no correction
+PASS status matches
+PASS reopening the entry form clears the old result from the status region
+-- source switch clock to memory keeps the draft honest
+PASS clock: Monday raised
+PASS memory: the basis names notes, not a clock record
+RESULT 32 passed, 0 failed
+PASS root shows the landing headline, accurate for both workers
+PASS landing has one h1
+PASS primary action opens the personal check
+PASS secondary action opens the examples
+PASS both actions visible without scrolling on a 390x844 phone
+PASS hero says who it is for and that nothing is uploaded
+PASS demo is labelled fictional
+PASS ledger shows engine expected, paid and difference (1h 30m), not "missing"
+PASS engine values are the documented example
+PASS Worker A selected first
+PASS A verdict equals engine supported amount
+PASS A marks three deducted half hours as worth asking (each an inspectable button that says so)
+PASS verdict changes are announced
+PASS switch selects Worker B
+PASS B verdict is nothing to ask for, as the engine says
+PASS B reconciles the same half hours as explained (and their names say so)
+PASS B explains the schedule without accusing anyone
+PASS full-check link follows the selected worker
+PASS same stub difference stays visible for B
+PASS switching back restores A
+PASS no banned marketing phrases
+PASS no testimonials, logos or accuracy claims
+PASS nothing wider than the phone viewport
+PASS #a still opens Example A
+PASS brand link returns home
+PASS #home shows the landing
+PASS home clears the live status
+PASS Back from home returns to Example A
+PASS #b/compare/all deep link still works
+PASS example switcher marks the current worker
+PASS empty hash shows the landing
+PASS no script errors
+RESULT 39 passed, 0 failed
+PASS phone viewport is 390x844
+PASS Example A: Compare timecard is on the first screen (production 721px, first redesign 1066px)
+PASS Example A: headline then the question card come first
+PASS keyboard order reaches Compare timecard before the week rows
+PASS week chart is still on the page, below the action
+PASS Example B: Compare timecard is on the first screen
+PASS route change moves focus to the new page heading
+PASS small phone 375x667: Compare timecard still visible without scrolling
+PASS after Compare timecard, focus moves to the next question
+PASS status does not repeat the heading that focus just read
+PASS Example A result: the conclusion is on the first screen
+PASS the browser Print command prints the full payroll message
+PASS nothing fixed or sticky covers the result on a phone
+PASS first input is on the first screen (first redesign 909px)
+PASS rate and hours fields are on the first screen too
+PASS the submit button is not on screen before the first input
+PASS submit bar is not sticky while required fields are empty
+PASS what is still needed is said next to the button
+PASS the checklist is one closed line, not a block of text
+PASS empty form is shorter (first redesign 2545px)
+PASS a date still being typed does not re-render the form under the cursor
+PASS leaving the date field re-renders once and keeps focus on the field you moved to
+PASS typing the rate keeps the same field focused
+PASS the summary count and the still-needed line update while typing
+PASS the still-needed line goes away once the form is complete
+PASS submit becomes a sticky bar only once it can succeed
+PASS phone shows the live summary once complete
+PASS live summary agrees with the engine (stub pays 14h 30m more than one 5h shift)
+PASS desktop: the live summary fills the right column next to the form
+PASS both landing actions are on the first screen
+PASS Explore examples opens the selected worker (A)
+PASS headline stays true when Worker B is selected
+PASS B verdict does not call the explained gap missing money
+PASS B verdict label says explained, not supported
+PASS B ledger marks the difference as explained and names the schedule as the source
+PASS B rows say Explained, not $0.00
+PASS Explore examples and the full-check link both follow Worker B
+PASS Explore examples lands on Worker B
+PASS no script errors
+RESULT 69 passed, 0 failed
+PASS landing title is the new name with its description
+PASS brand link is named Tally and carries the descriptive line
+PASS the old name is not on the landing
+PASS favicon is the Tally mark
+PASS the strip shows 42 half hours across four shifts (21 hours on the notes)
+PASS three of the half hours are marks, all worth asking for Worker A
+PASS three evidence cards, one per mark, each showing the shift note
+PASS card amounts add up to the verdict and to the engine
+PASS the dated draft line is the engine’s own message, word for word
+PASS each date in the draft is tied to its mark
+PASS Worker A: each mark sits inside its shift, where a break would be
+PASS opening a mark lights its card and its date in the draft, and nothing else
+PASS the mark names its day and controls its card
+PASS opening it again closes it
+PASS switching workers does not add a second announcement beyond the verdict region
+PASS Worker B: each mark has moved to the end of its shift, where an early clock-out would be
+PASS B marks are explained
+PASS B cards show the clock-out and the schedule it corrects
+PASS Monday card: out 8:30 PM, schedule said 9:00 PM
+PASS B draft says no message is needed and names no amount
+PASS B verdict, full-check link and Explore link agree
+PASS nothing says Worker B worked 21 hours
+PASS after rapid switching the switch, marks, verdict, card and link all say Worker A
+PASS and the marks are back inside their shifts
+PASS three wires tie the marks to their cards on a wide screen
+PASS each wire starts at its mark and ends at its card
+PASS phone: all 42 half hours fit and stay at least 4px wide
+PASS phone: marks are tall enough to hit
+PASS phone: no wires, the cards stack in order
+PASS phone: landing actions no lower than the frozen build (319 / 383)
+PASS phone: the demo is visibly labelled fictional
+PASS phone: nothing wider than the screen
+PASS Example A page uses the new name only
+PASS personal check uses the new name only
+PASS the week chart key matches the half-hour bars
+PASS in the full check, the deducted breaks are drawn inside the shift, not at its end
+PASS Worker B full check: three scheduled half hours shown as not worked, none worth asking
+PASS after an answer changes, the stale-draft warning is in an open panel, not hidden
+PASS the edited words are still there
+PASS Use the updated message puts focus in the message, not the page body
+PASS the updated message replaces the edits and offers to bring them back
+PASS Bring back my edits restores them, with focus in the message
+PASS phone landing nav offers How it works
+PASS the strip has a key, and for Worker A it says the break time is not recorded
+PASS the verdict amount is on the first screen at this width
+PASS 320px Worker A: no text collisions
+PASS 320px Worker B: no text collisions
+PASS 360px Worker A: no text collisions
+PASS 360px Worker B: no text collisions
+PASS 375px Worker A: no text collisions
+PASS 375px Worker B: no text collisions
+PASS 390px Worker A: no text collisions
+PASS 390px Worker B: no text collisions
+PASS 414px Worker A: no text collisions
+PASS 414px Worker B: no text collisions
+PASS 768px Worker A: no text collisions
+PASS 768px Worker B: no text collisions
+PASS 1024px Worker A: no text collisions
+PASS 1024px Worker B: no text collisions
+PASS 1280px Worker A: no text collisions
+PASS 1280px Worker B: no text collisions
+PASS 1440px Worker A: no text collisions
+PASS 1440px Worker B: no text collisions
+PASS 1920px Worker A: no text collisions
+PASS 1920px Worker B: no text collisions
+PASS phone: the lit bar is narrow but taps 21px either side of it still open it
+PASS phone: Wednesday’s record starts below the first screen
+PASS phone: opening a lit half hour scrolls its record into view
+PASS no script errors

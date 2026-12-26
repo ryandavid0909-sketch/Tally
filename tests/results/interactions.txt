@@ -1,0 +1,30 @@
+PASS every focused control on the landing shows a focus ring
+PASS the three marks are reachable by Tab
+PASS Shift+Tab back to a mark, Enter opens its record
+PASS Space closes it again
+PASS Enter on Worker B switches and keeps focus on the switch
+PASS reduced motion: 50 ms after the switch, B marks already sit at the shift end
+PASS reduced motion: the same three records are shown
+PASS Explore then Back returns to the landing
+PASS Forward returns to Example A
+PASS refresh on #a/compare shows the same result: Explained$0.00Supported$0.00Still open$24.72
+PASS refresh on #a/compare/all shows the same result: Explained$0.00Supported$24.72on your accountStill open$0.00
+PASS refresh on #b/compare/all shows the same result: no nums: Nothing to ask payroll for
+PASS Back from B’s result to A’s shows A’s amounts, not B’s
+PASS the status region holds one announcement, not a pile-up
+PASS the wordmark returns home with an empty status region and one h1
+PASS no exceptions or console errors through all of the above
+
+Tab order:
+BUTTON Skip to content ring:solid/2px
+A TallyCheck your hourly ring:solid/2px
+A Examples ring:solid/2px
+A How it works ring:solid/2px
+A Check my paycheck ring:solid/2px
+A Check my paycheck ring:solid/2px
+A#hero-ex Explore examples ring:solid/2px
+BUTTON[demo=a] Worker Akept shift not ring:solid/2px
+BUTTON[demo=b] Worker Bwent by the po ring:solid/2px
+BUTTON[mark=mon]  ring:solid/2px
+BUTTON[mark=wed]  ring:solid/2px
+BUTTON[mark=fri]  ring:solid/2px

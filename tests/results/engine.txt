@@ -1,0 +1,37 @@
+regress_v3: 35 passed, 0 failed
+regress_final: 13 passed, 0 failed
+Per-day controls with correct positive amount: 50/50
+OK (no reassurance): notShown | No underpayment shown yet. The remaining difference (up to $16.48) is between your schedule and payroll’s record for Wed 1/13. A schedule shows planned hours, n
+Original controls with correct positive amount: 0/50
+Correctly paid schedule variants flagged short: 0/50. Unresolved: 50
+By number of shortened shifts: {"1":{"n":12,"alerts":0},"2":{"n":22,"alerts":0},"3":{"n":13,"alerts":0},"4":{"n":3,"alerts":0}}
+False shortfall IDs:
+
+ pooled perday
+20261225.json {"n": 720, "correct": 649, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 24, "wrongAmount": 0, "determinations": 484, "safeUnresolved": 48, "partial": 11, "abstainOK": 188, "abstainNeeded": 200, "meanChecks": 1.19}
+31337.json {"n": 900, "correct": 801, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 54, "wrongAmount": 0, "determinations": 620, "safeUnresolved": 57, "partial": 15, "abstainOK": 223, "abstainNeeded": 250, "meanChecks": 1.18}
+55021.json {"n": 900, "correct": 811, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 48, "wrongAmount": 0, "determinations": 619, "safeUnresolved": 55, "partial": 10, "abstainOK": 226, "abstainNeeded": 250, "meanChecks": 1.19}
+7741.json {"n": 900, "correct": 798, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 70, "wrongAmount": 0, "determinations": 633, "safeUnresolved": 52, "partial": 15, "abstainOK": 215, "abstainNeeded": 250, "meanChecks": 1.18}
+8080.json {"n": 900, "correct": 809, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 52, "wrongAmount": 0, "determinations": 618, "safeUnresolved": 58, "partial": 7, "abstainOK": 224, "abstainNeeded": 250, "meanChecks": 1.21}
+99173.json {"n": 900, "correct": 802, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 52, "wrongAmount": 0, "determinations": 617, "safeUnresolved": 59, "partial": 13, "abstainOK": 224, "abstainNeeded": 250, "meanChecks": 1.17}
+46613.json {"n": 1000, "correct": 864, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 48, "wrongAmount": 0, "determinations": 671, "safeUnresolved": 103, "partial": 9, "abstainOK": 226, "abstainNeeded": 250, "meanChecks": 1.26}
+70301.json {"n": 1000, "correct": 850, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 52, "wrongAmount": 0, "determinations": 664, "safeUnresolved": 112, "partial": 12, "abstainOK": 224, "abstainNeeded": 250, "meanChecks": 1.25}
+TOTAL {"n": 7220, "correct": 6384, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 400, "wrongAmount": 0, "determinations": 4926, "safeUnresolved": 544, "partial": 92, "abstainOK": 1750, "abstainNeeded": 1950}
+
+ pooled perday r2
+20261225.json {"n": 720, "correct": 687, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 29, "wrongAmount": 0, "determinations": 484, "safeUnresolved": 5, "partial": 11, "abstainOK": 231, "abstainNeeded": 248, "meanChecks": 1.19}
+31337.json {"n": 900, "correct": 844, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 64, "wrongAmount": 0, "determinations": 620, "safeUnresolved": 4, "partial": 15, "abstainOK": 276, "abstainNeeded": 313, "meanChecks": 1.18}
+55021.json {"n": 900, "correct": 850, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 59, "wrongAmount": 0, "determinations": 619, "safeUnresolved": 5, "partial": 10, "abstainOK": 276, "abstainNeeded": 311, "meanChecks": 1.19}
+7741.json {"n": 900, "correct": 835, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 81, "wrongAmount": 0, "determinations": 633, "safeUnresolved": 4, "partial": 15, "abstainOK": 263, "abstainNeeded": 309, "meanChecks": 1.18}
+8080.json {"n": 900, "correct": 854, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 60, "wrongAmount": 0, "determinations": 618, "safeUnresolved": 5, "partial": 7, "abstainOK": 277, "abstainNeeded": 311, "meanChecks": 1.21}
+99173.json {"n": 900, "correct": 843, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 66, "wrongAmount": 0, "determinations": 617, "safeUnresolved": 4, "partial": 13, "abstainOK": 279, "abstainNeeded": 319, "meanChecks": 1.17}
+46613.json {"n": 1000, "correct": 930, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 56, "wrongAmount": 0, "determinations": 671, "safeUnresolved": 29, "partial": 9, "abstainOK": 300, "abstainNeeded": 332, "meanChecks": 1.26}
+70301.json {"n": 1000, "correct": 922, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 57, "wrongAmount": 0, "determinations": 664, "safeUnresolved": 35, "partial": 12, "abstainOK": 301, "abstainNeeded": 332, "meanChecks": 1.25}
+TOTAL {"n": 7220, "correct": 6765, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 472, "wrongAmount": 0, "determinations": 4926, "safeUnresolved": 91, "partial": 92, "abstainOK": 2203, "abstainNeeded": 2475}
+
+ newer
+20261226.json {"n": 500, "correct": 313, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 0, "wrongAmount": 0, "determinations": 355, "safeUnresolved": 45, "partial": 142, "abstainOK": 100, "abstainNeeded": 100, "meanChecks": 2.68}
+4242.json {"n": 500, "correct": 312, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 0, "wrongAmount": 0, "determinations": 354, "safeUnresolved": 46, "partial": 142, "abstainOK": 100, "abstainNeeded": 100, "meanChecks": 2.73}
+TOTAL {"n": 1000, "correct": 625, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 0, "wrongAmount": 0, "determinations": 709, "safeUnresolved": 91, "partial": 284, "abstainOK": 200, "abstainNeeded": 200}
+
+Replay complete. These are synthetic tests. See tests/README.md for limitations.

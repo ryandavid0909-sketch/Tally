@@ -2,7 +2,7 @@
 
 A paycheck checker for hourly workers. It compares the hours you recorded with one pay stub, day by day, and works out which missing minutes are worth asking payroll about, which ones your own evidence explains, and which ones are still unknown. Then it drafts a short, dated question you can edit and send yourself.
 
-**Try it:** https://ryandavid0909-sketch.github.io/Tally/
+[Open Tally](https://ryandavid0909-sketch.github.io/Tally/) · [Run 275 browser checks](https://ryandavid0909-sketch.github.io/Tally/tests/) · [See all test results and limitations](tests/README.md)
 
 It runs entirely in your browser. There's no account, nothing is uploaded, and refreshing the page clears everything.
 
@@ -80,28 +80,13 @@ The payroll message is a draft that you copy and send yourself. The app never as
 
 ## Testing
 
-All test data is synthetic. None of this measures accuracy on real paychecks or money recovered.
+[Run all seven browser suites](https://ryandavid0909-sketch.github.io/Tally/tests/) or [inspect the scripts, results and known misses](tests/README.md).
 
-Engine tests use JavaScriptCore (`jsc`, built into macOS):
+- 275 browser checks passed across the examples, personal entry, draft messages and responsive layouts. A separate 16 checks covered keyboard navigation, reduced motion and browser history.
+- 98 engine checks passed. The [engine replay](tests/run_engine.py) also runs schedule variants, two scoring rules on the same 7,220 synthetic cases, 1,000 later cases.
+- On the same 7,220 inputs, agreement with the two internal keys was 88.4% and 93.7%. The rules differ on how much evidence is enough. The [full run](tests/results/engine.txt) includes partial and unresolved cases.
 
-```
-JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc
-$JSC tests/regress_v3.js -- engine.js        # 35 targeted regressions
-$JSC tests/regress_final.js -- engine.js     # 13 regressions (messages, overnight workweek, period end)
-$JSC tests/checks_perday.js -- engine.js     # 50 break-deduction controls, drawn from tests/heldout_fresh_8080.json
-$JSC tests/adversarial_schedule.js -- engine.js   # schedule-copy trap: prints OK if no false reassurance
-```
-
-`heldout_fresh_8080.json` is a script-generated set of synthetic pay weeks (no real people or employers) that `checks_perday.js` samples from.
-
-Browser tests drive the real page through its own buttons and fields, mostly at phone width. They check what a worker sees: the headline, result, amounts, draft message and screen-reader status. Open them through any local server (or from the live site), and the results print on the page:
-
-```
-python3 -m http.server 8000
-# then open http://localhost:8000/tests/ui/flows.html, edge.html, final.html, release.html, home.html, viewport.html, tally.html
-```
-
-They are 46 + 5 + 33 + 51 + 32 + 39 + 69 checks (275 browser checks), plus the 98 engine checks above. `home.html` covers the landing page, home navigation and the interactive example. `tally.html` checks the half-hour strip: the marks, cards, wires and dated draft agree with the engine for both workers, survive rapid switching, fit a phone, and the old name is gone from public screens. It also measures the rendered text for both workers at ten widths from 320 to 1920 pixels and fails if any line overlaps another, runs off the screen or is cut off, and checks that a lit half hour on a phone has a 44-pixel tap area and scrolls its record into view. `viewport.html` checks where things land on a 390 × 844 and a 375 × 667 phone (the next action is on the first screen, the first form field comes before any submit button, nothing sticky covers a result, the browser Print command prints the whole message), focus after route changes, typing into the form without losing your place, and that the landing copy stays accurate for both fictional workers. A few more checks and a larger set of generated cases were run during development but aren't included here.
+These are development tests with fictional records. We have not measured how often Tally helps workers make a better decision on real paychecks.
 
 ## Typeface
 
