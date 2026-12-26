@@ -2,11 +2,11 @@
 
 A paycheck checker for hourly workers. It compares the hours you recorded with one pay stub, day by day, and works out which missing minutes are worth asking payroll about, which ones your own evidence explains, and which ones are still unknown. Then it drafts a short, dated question you can edit and send yourself.
 
-**Try it:** https://ryandavid0909-sketch.github.io/missing-minutes/
+**Try it:** https://ryandavid0909-sketch.github.io/Tally/
 
 It runs entirely in your browser. There's no account, nothing is uploaded, and refreshing the page clears everything.
 
-Tally was first published as Missing Minutes. The repository and the live-site address keep that name, so existing links still work.
+Tally was first published as Missing Minutes.
 
 ![Example A after comparing the daily timecard: three 30-minute break deductions, and before you answer, each choice for Monday shows what it would change.](screenshots/ex-a-compare-1280.png)
 
@@ -19,9 +19,9 @@ Two fictional workers are paid $16.48 an hour. Both expected $346.08 for the wee
 
 Subtracting gives both workers the same answer. Tally gets them to different ones, and it shows the reason for each. The landing page draws the week as 42 half hours. Three of them aren't on the stub. For Worker A they sit inside the shift, where the timecard deducted a break. Switch to Worker B and they move to the end of the shift, where the clock shows an early departure. Each one opens the record behind it and the date it adds to the draft message. Every figure on the page comes from the same engine.
 
-- Example A: https://ryandavid0909-sketch.github.io/missing-minutes/#a
-- Example B: https://ryandavid0909-sketch.github.io/missing-minutes/#b
-- Your own paycheck: https://ryandavid0909-sketch.github.io/missing-minutes/#me
+- Example A: https://ryandavid0909-sketch.github.io/Tally/#a
+- Example B: https://ryandavid0909-sketch.github.io/Tally/#b
+- Your own paycheck: https://ryandavid0909-sketch.github.io/Tally/#me
 
 ## Screens
 
