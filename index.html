@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missing Minutes</title>
+<meta name="description" content="Missing Minutes compares the hours you worked with the hours on your pay stub, shift by shift, and tells you which record to check next.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F4EFE6'/%3E%3Crect x='3' y='12' width='17' height='8' fill='%231B1A17'/%3E%3Crect x='22' y='12' width='7' height='8' fill='%23B86E0B'/%3E%3C/svg%3E">
+<style>
+:root{--paper:#F4EFE6;--paper-2:#EBE4D6;--ink:#1B1A17;--ink-2:#5A554C;--rule:#CFC6B5;--petrol:#0E4A58;--petrol-2:#0A3742;--amber:#B86E0B;--amber-ink:#8A5208;--amber-wash:#F3DDB6;--red:#9B3B2B;--green-ink:#2F5D3A;
+--serif:ui-serif,"New York","Iowan Old Style",Charter,Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--t:280ms}
+@media (prefers-reduced-motion:reduce){:root{--t:0ms}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+a{color:var(--petrol)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--petrol);outline-offset:2px}
+h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus,#errsum:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);margin-right:auto}
+.brand svg{display:block}
+.brand b{font:600 19px/1 var(--serif);letter-spacing:-.01em;white-space:nowrap}
+.top nav{display:flex;gap:6px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:6px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-weight:600;text-decoration:none;color:var(--ink);transition:background var(--t),color var(--t)}
+.btn:hover{background:var(--paper-2)}
+.btn.primary{background:var(--petrol);border-color:var(--petrol);color:#fff}
+.btn.primary:hover{background:var(--petrol-2)}
+.btn.quiet{border-color:transparent;color:var(--petrol);padding-left:8px;padding-right:8px}
+.btn.quiet:hover{background:transparent;text-decoration:underline}
+.btn[disabled],.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+.top .btn{min-height:40px;padding:8px 12px;font-size:15px;white-space:nowrap}
+@media (max-width:420px){.top{padding:8px 12px}.top .btn{font-size:14px;padding:6px 10px}.brand b{font-size:17px}}
+main{max-width:1240px;margin:0 auto;padding:16px 16px 40px}
+.stage{display:grid;gap:20px}
+@media (min-width:900px){.stage{grid-template-columns:minmax(0,1.25fr) minmax(340px,.9fr);grid-template-areas:'lead panel' 'stub panel';grid-template-rows:auto 1fr;column-gap:40px;row-gap:0;align-items:start}.lead{grid-area:lead}.lead .stub{margin-top:16px}.panel{grid-area:panel}.stubwrap{grid-area:stub}main{padding:28px 32px 56px}}
+.stage{row-gap:16px}
+.kicker{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.kicker em{font-style:normal;color:var(--amber-ink);font-weight:600}
+h1{font:600 clamp(32px,7.6vw,52px)/1.05 var(--serif);letter-spacing:-.02em;margin:0 0 8px}
+h1 .mins{background:linear-gradient(transparent 62%,var(--amber-wash) 62%)}
+.sub{margin:0 0 14px;color:var(--ink-2);max-width:36em}
+.week{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:6px 0 4px}
+.weekhead{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);padding:2px 0 4px}
+.rows{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 92px;gap:8px;align-items:end;width:100%;padding:4px 0 5px;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;cursor:pointer;border-radius:0}
+.rows li:last-child .row{border-bottom:0}
+.row:hover .track{background-color:rgba(27,26,23,.035)}
+.row[aria-pressed=true]{background:linear-gradient(90deg,var(--paper-2),transparent 85%)}
+.row[aria-pressed=true] .dayname{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.day{line-height:1.1;padding-bottom:1px}
+.dayname{display:block;font-weight:700;font-size:15px}
+.day small{font-size:12px;color:var(--ink-2)}
+.trackwrap{display:block;position:relative;padding-top:16px}
+.track,.bar,.seg,.ghost,.link,.seglabel,.fig b,.fig small,.day small{display:block}
+.track{position:relative;height:16px;background-image:linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:calc(100% / var(--hours)) 100%;background-repeat:repeat-x;border-left:1px solid var(--ink-2)}
+.bar{position:absolute;left:0;top:2px;bottom:2px;background:var(--ink);transition:width var(--t) ease-out;border-radius:1px}
+.bar.unk{background:var(--paper);border:1.5px solid var(--ink)}
+.ghost{position:absolute;left:0;top:2px;bottom:2px;border:1.5px dashed var(--ink-2);border-left:0;transition:width var(--t)}
+.seg{position:absolute;top:0;bottom:0;transition:left var(--t) ease-out,width var(--t) ease-out,background var(--t);border:1.5px solid var(--amber);background:repeating-linear-gradient(135deg,var(--amber) 0 2px,transparent 2px 5px),var(--amber-wash);border-radius:1px}
+.seg.sup{background:var(--amber)}
+.seg.expl{border:0;background:none;width:0!important}
+.seg.expl::before{content:"";position:absolute;left:-1px;top:-3px;bottom:-3px;border-left:2px solid var(--ink)}
+.link{position:absolute;top:50%;height:0;border-top:1.5px solid var(--petrol);right:-10px;transition:left var(--t)}
+.seglabel{position:absolute;top:0;font-size:12px;line-height:14px;font-weight:600;color:var(--amber-ink);white-space:nowrap;transition:left var(--t)}
+.seglabel.sup{color:var(--ink)}
+.seglabel.expl{color:var(--ink-2);font-weight:500}
+.fig{text-align:right;line-height:1.15}
+.fig b{display:block;font-size:15px}
+.fig small{font-size:12px;color:var(--ink-2);white-space:nowrap}
+.stubwrap{margin-top:0}@media (min-width:900px){.stubwrap .stub{margin-top:16px}.row,.axis{grid-template-columns:56px minmax(0,1fr) 120px;gap:12px}.row{padding:7px 0 8px}}
+.fig .money{color:var(--petrol);font-weight:700}
+.fig .ok{color:var(--green-ink)}
+.axis{display:grid;grid-template-columns:44px minmax(0,1fr) 92px;gap:8px;font-size:11px;color:var(--ink-2)}
+.axis .ticks{position:relative;height:14px}
+.axis .ticks span{position:absolute;transform:translateX(-50%)}
+.axis .ticks span:first-child{transform:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;padding:0;list-style:none;font-size:12px;color:var(--ink-2)}
+.legend i{display:inline-block;width:18px;height:10px;margin-right:5px;vertical-align:-1px}
+.legend .k-paid{background:var(--ink)}
+.legend .k-open{border:1.5px solid var(--amber);background:repeating-linear-gradient(135deg,var(--amber) 0 2px,transparent 2px 5px),var(--amber-wash)}
+.legend .k-sup{background:var(--amber)}
+.legend .k-unk{border:1.5px solid var(--ink)}
+.stub{margin-top:0;background:var(--paper-2);padding:10px 12px;border-radius:2px;font-size:15px}
+@media (max-width:899px){.lead .stub{margin-top:10px}.legend.pre{display:none}.stub tr.rate{display:none}.stub td{padding:1px 0}.stub h2{margin-bottom:2px}}
+.stub h2{display:flex;justify-content:space-between;margin:0 0 6px;font:600 12px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.stub table{width:100%;border-collapse:collapse}
+.stub td{padding:3px 0}
+.stub td:nth-child(2),.stub td:nth-child(3){text-align:right}
+.stub td:nth-child(2){color:var(--ink-2);padding-right:14px}
+.stub tr.total td{border-top:1px solid var(--ink);padding-top:6px;font-weight:700}
+.stub tr.total td:last-child{color:var(--amber-ink)}
+.stub tr.total.zero td:last-child{color:var(--green-ink)}
+.panel{display:grid;gap:14px;align-content:start}
+.card{background:#FBF8F2;border:1px solid var(--rule);border-radius:6px;padding:16px}
+.card h2,.card h3{margin:0 0 6px}
+.card h2{font:600 22px/1.15 var(--serif);letter-spacing:-.01em}
+@media (min-width:900px){.card h2{font-size:24px}}
+.card h3{font-size:17px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:0 0 4px}
+.card p{margin:0 0 10px}
+.card p:last-child{margin-bottom:0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions .btn{flex:1 1 auto}
+.result{border-left:4px solid var(--ink)}
+.result.r-sup{border-left-color:var(--amber)}
+.result.r-ok{border-left-color:var(--green-ink)}
+.result.r-open{border-left-color:var(--amber);border-left-style:dashed}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 8px;padding:10px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.nums.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nums div{line-height:1.2}
+.nums small{display:block;font-size:12px;color:var(--ink-2);margin-bottom:2px}
+.nums b{font-size:20px}
+.nums .n-sup b{color:var(--petrol)}
+.nums .n-open b{color:var(--amber-ink)}
+.why{font-size:15px;color:var(--ink-2)}
+.reasons{list-style:none;padding:0;margin:8px 0 0;font-size:15px}
+.reasons.plain li{padding-left:0}.reasons.plain li::before{display:none}
+.reasons li{padding:3px 0 3px 18px;position:relative}
+.reasons li::before{content:"";position:absolute;left:0;top:10px;width:10px;height:6px}
+.reasons .st-supported::before{background:var(--amber)}
+.reasons .st-open::before{border:1.5px solid var(--amber);background:var(--amber-wash)}
+.reasons .st-explained::before{border-top:2px solid var(--ink);height:0;top:12px}
+.reasons .st-info::before{border-top:2px dotted var(--ink-2);height:0;top:12px}
+.q{border-color:var(--petrol);border-width:2px}
+.q .doc{background:var(--paper);border:1px dashed var(--ink-2);border-radius:2px;padding:10px 12px;margin:8px 0 4px;font-family:var(--mono);font-size:13px;line-height:1.5}
+.q .doc b{font-family:var(--sans);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);display:block;margin-bottom:2px}
+.choice{display:grid;gap:8px;margin-top:10px}
+@media (min-width:480px){.choice.three{grid-template-columns:repeat(3,1fr)}}
+.choice .btn{justify-content:flex-start;text-align:left;font-weight:600}
+.choice.opts .btn.opt{display:grid;gap:2px;justify-items:start}
+.btn.opt small{font-weight:500;color:var(--petrol);font-size:14px;line-height:1.3}
+.cant{margin-top:6px}
+.checks{list-style:none;margin:6px 0 0;padding:0;font-size:15px}
+.checks li{display:flex;gap:8px;justify-content:space-between;align-items:baseline;padding:6px 0;border-top:1px solid var(--rule)}
+.checks li:first-child{border-top:0}
+details{border-top:1px solid var(--rule);padding-top:8px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.expl-list{font-size:14px;padding-left:18px;margin:6px 0}
+.expl-list .out{color:var(--ink-2);text-decoration:line-through}
+textarea{width:100%;min-height:220px;padding:10px;border:1px solid var(--ink-2);border-radius:4px;background:#fff;font:14px/1.5 var(--sans);resize:vertical}
+.fine{font-size:13px;color:var(--ink-2)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--ink);border-radius:6px;background:transparent;width:100%;cursor:pointer;text-align:left;min-height:48px}
+.switch:hover{background:var(--paper-2)}
+.sw-wide{display:none}@media (min-width:900px){.sw-wide{display:block}.sw-narrow{display:none}}
+.switch small{display:block;color:var(--ink-2);font-size:13px}
+.switch b{font-weight:700}
+.form{display:grid;gap:18px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{font:600 22px/1.2 var(--serif);padding:0;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+@media (min-width:700px){.grid4{grid-template-columns:repeat(4,1fr)}}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:3px}
+label small{font-weight:400;color:var(--ink-2)}
+input[type=text],input[type=number],input[type=date],input[type=time],select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--ink-2);border-radius:4px;background:#fff}
+input[aria-invalid=true]{border-color:var(--red);outline:1px solid var(--red)}
+.err{color:var(--red);font-size:14px;margin:4px 0 0}
+.gather{border:1px solid var(--rule);border-radius:6px;padding:10px 14px;background:#FBF8F2;font-size:15px}.gather ul{margin:4px 0 6px;padding-left:18px}.gather details{border-top:0;padding-top:0}
+.sample{border-collapse:collapse;font-family:var(--mono);font-size:13px;margin-top:6px}.sample td{padding:2px 10px 2px 0;border-bottom:1px dotted var(--rule)}
+.errsum{border:2px solid var(--red);border-radius:6px;padding:10px 14px;background:#fff}
+.errsum h2{font-size:17px;margin:0 0 4px;color:var(--red)}
+.jump{font:inherit;color:inherit;background:none;border:0;text-align:left;text-decoration:underline;padding:6px 0;cursor:pointer}
+.errsum ul{margin:0;padding-left:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.chip{min-height:44px;min-width:56px;padding:6px 10px;border:1px solid var(--ink-2);border-radius:6px;background:#fff;cursor:pointer;line-height:1.1;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip small{display:block;font-size:12px;opacity:.8}
+.shift{border:1px solid var(--rule);background:#FBF8F2;border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.shift.bad{border-color:var(--red)}
+.shift-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.shift-head b{font-size:16px}
+.shift .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+@media (min-width:700px){.shift .grid{grid-template-columns:1.2fr 1fr 1fr .8fr 1.2fr}}
+.hint{font-size:13px;color:var(--ink-2);margin:4px 0 0}
+.usual{margin-bottom:6px}
+.bulk{margin-top:10px}.bk{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:6px 0;border-top:1px solid var(--rule)}.bk legend{font:600 15px/1.3 var(--sans);float:left;margin:0 8px 0 0;min-width:72px}.bk label{display:inline-flex;gap:6px;align-items:center;font-weight:500;min-height:36px}
+.fillall{border:1px dashed var(--ink-2);border-radius:6px;padding:8px 10px;margin:8px 0}.fillall .pd{display:grid;grid-template-columns:62px 1fr 1fr;gap:8px;align-items:end}.fillall .pd b{padding-bottom:10px}
+.perday{display:grid;gap:8px;margin-top:8px}
+.perday .pd{display:grid;grid-template-columns:62px 1fr 1fr;gap:8px;align-items:end}
+.perday .pd b{padding-bottom:10px}
+.notice{border-left:4px solid var(--amber);padding:8px 12px;background:var(--amber-wash);font-size:14px}
+footer{max-width:1240px;margin:0 auto;padding:16px;border-top:1px solid var(--rule);font-size:13px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:6px 18px}
+@media (min-width:900px){footer{padding:16px 32px}}
+#print-msg{display:none}
+@media print{#print-msg{display:block;white-space:pre-wrap;font:inherit;margin:8px 0}#msg{display:none!important}.top nav,.q,.switch,footer,.actions,.legend,details.expl{display:none!important}body{background:#fff}.card{border-color:#999}.stage{grid-template-columns:1fr}textarea{border:0;min-height:0;height:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#a" aria-label="Missing Minutes, back to the example">
+    <svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true"><rect x="0" y="5" width="21" height="10" fill="#1B1A17"/><rect x="23.5" y="5" width="9" height="10" fill="#F3DDB6" stroke="#B86E0B" stroke-width="1.5"/><path d="M24 15 L29 5 M27.5 15 L32 6" stroke="#B86E0B" stroke-width="1.5"/></svg>
+    <b>Missing Minutes</b>
+  </a>
+  <nav id="nav"></nav>
+</header>
+<main id="main"></main>
+<div id="status" class="sr" role="status" aria-atomic="true"></div>
+<footer>
+  <span>Runs entirely in this page. Nothing you enter is sent anywhere or saved.</span>
+  <span>Examples are fictional. Checks hourly gross pay only; it is not legal advice.</span>
+  <a href="methods.html">How it works and its limits</a>
+</footer>
+<script src="engine.js"></script>
+<script>
+(function () {
+'use strict';
+var SP = window.ShiftProof, M = SP._internal.money, $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+var DAYFULL = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
+function countText(n) { return NUMW[n] || String(n); }
+var NUMW = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function hm(m) { m = Math.round(Math.abs(m)); return Math.floor(m / 60) + 'h ' + ('0' + m % 60).slice(-2) + 'm'; }
+function durL(m) { m = Math.round(Math.abs(m)); var h = Math.floor(m / 60), r = m % 60; return (h ? h + ' h' : '') + (h && r ? ' ' : '') + (r || !h ? r + ' min' : ''); }
+function durSpoken(m) { m = Math.round(Math.abs(m)); var h = Math.floor(m / 60), r = m % 60; return (h ? h + (h === 1 ? ' hour' : ' hours') : '') + (h && r ? ' ' : '') + (r || !h ? r + ' minutes' : ''); }
+function t12(t) { var p = t.split(':'), h = +p[0], ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return h + ':' + p[1] + ' ' + ap; }
+function dayOf(label) { return DAYFULL[label.split(' ')[0]] || label; }
+function parseHours(v) { v = String(v || '').trim(); if (!v) return null; var m = /^(\d{1,2}):(\d{2})$/.exec(v); if (m) return +m[2] < 60 ? +m[1] + +m[2] / 60 : NaN; if (/^\d+(\.\d+)?$/.test(v)) return +v; return NaN; }
+
+// ---------- fictional examples: same paycheck, two different weeks ----------
+var WEEK = [{ id: 'mon', date: '2027-01-11', in: '16:00', out: '21:00', breakMin: 0 }, { id: 'wed', date: '2027-01-13', in: '16:00', out: '21:30', breakMin: 0 },
+            { id: 'fri', date: '2027-01-15', in: '17:00', out: '22:00', breakMin: 0 }, { id: 'sat', date: '2027-01-16', in: '09:00', out: '15:00', breakMin: 30 }];
+function exInput(src) { return { rate: 16.48, payType: 'hourly', workweekStart: 0, period: { start: '2027-01-10', end: '2027-01-16' }, recordSource: src, shifts: WEEK.map(function (s) { var o = {}; for (var k in s) o[k] = s[k]; return o; }), stub: { regHours: 19.5, otHours: 0, gross: 321.36 } }; }
+var EX = {
+  a: { key: 'a', letter: 'A', name: 'Deducted breaks', input: exInput('memory'), source: 'the worker\u2019s own shift notes', weekTitle: 'Worker\u2019s shift notes',
+       timecard: { mon: [4.5, 30], wed: [5, 30], fri: [4.5, 30], sat: [5.5, 30] },
+       notes: { mon: 'Alone at the desk all shift. No break.', wed: 'Short-staffed. No break.', fri: 'Closing alone. No break.' } },
+  b: { key: 'b', letter: 'B', name: 'Scheduled times', input: exInput('schedule'), source: 'the posted schedule', weekTitle: 'Posted schedule',
+       timecard: { mon: [4.5, 0], wed: [5, 0], fri: [4.5, 0], sat: [5.5, 30] },
+       shots: { mon: ['16:00', '20:30'], wed: ['16:00', '21:00'], fri: ['17:00', '21:30'] } }
+};
+function blankInput() { return { rate: '', payType: 'hourly', workweekStart: '', period: { start: '', end: '' }, recordSource: 'memory', shifts: [], stub: { regHours: '', otHours: '', gross: '', net: '' } }; }
+var S = { a: { ev: {}, order: [], sel: null }, b: { ev: {}, order: [], sel: null }, me: { input: blankInput(), ev: {}, order: [], sel: null, step: 'entry', notice: '', seq: 0, showErrors: false } };
+var mode = 'a', lastR = null, drafts = {};
+function draftFor() { return drafts[mode] = drafts[mode] || { key: null, text: '', base: '', edited: false, stale: false, fresh: '' }; }
+function sess() { return S[mode]; }
+function inputOf() { return mode === 'me' ? S.me.input : EX[mode].input; }
+function run() { return SP.investigate(inputOf(), sess().ev); }
+var DAYS7 = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// An unknown workweek start is never silently treated as Sunday: run the same evidence under all seven starts and say whether it matters.
+function wwSensitivity(r) {   // the engine decides (all seven start days on the same evidence); the page only shows it
+  if (mode !== 'me' || inputOf().workweekStart !== '' || !r.workweek) return null;
+  return r.workweek;
+}
+function wwHTML(r) {
+  if (!r.ww) return '';
+  if (!r.ww.matters) return '<p class="fine" style="margin:0 0 8px">Workweek start unknown. Every start day gives this same result.</p>';
+  return '<div class="notice ww" role="status"><b>Overtime depends on when your workweek starts.</b> Each possible start day was checked. ' + (r.ww.hoursMatch === false ? 'Supported counts only what holds for every start day. The day-by-day detail uses a Sunday start. ' : 'Nothing below assumes one. ') +
+    '<label for="ww-inline" style="display:block;margin-top:6px">If you find out, choose it here:</label><select id="ww-inline"><option value="">I don\u2019t know yet</option>' + DAYS7.map(function (n, i) { return '<option value="' + i + '">' + n + '</option>'; }).join('') + '</select>' +
+    '<p class="fine" style="margin:6px 0 0">Your handbook, the stub or payroll can tell you. The message below asks.</p></div>';
+}
+
+// ---------- answering ----------
+function answer(map, label) {
+  var s = sess(); Object.keys(map).forEach(function (k) { s.ev[k] = map[k]; });
+  s.order.push({ keys: Object.keys(map), label: label }); s.sel = null; render(true);
+}
+function undo(i) { var s = sess(), e = s.order[i]; e.keys.forEach(function (k) { delete s.ev[k]; }); s.order.splice(i, 1); render(true); }
+function resetSess() { var s = sess(); s.ev = {}; s.order = []; s.sel = null; drafts[mode] = null; }
+
+// ---------- header ----------
+function renderNav() {
+  var n = $('#nav');
+  if (mode === 'me') n.innerHTML = (S.me.step === 'investigate' ? '<button class="btn" data-act="edit">Edit entries</button>' : '') + '<a class="btn quiet" href="#a">Example</a>';
+  else n.innerHTML = '<a class="btn" href="#me">Check my paycheck</a>';
+}
+
+// ---------- the week ----------
+function weekHTML(r) {
+  var L = r.ledger || r.ledgerView, input = inputOf(), byK = r.ctx.shifts, recById = {};
+  var maxMin = 0; byK.forEach(function (s) { maxMin = Math.max(maxMin, s.span - s.breakMin); });
+  (input.shifts || []).forEach(function (s) { var a = s.in.split(':'), b = s.out.split(':'), x = (+b[0] * 60 + +b[1]) - (+a[0] * 60 + +a[1]); if (x <= 0) x += 1440; recById[s.id] = x - (+s.breakMin || 0); maxMin = Math.max(maxMin, recById[s.id]); });
+  var hours = Math.max(6, Math.ceil(maxMin / 60)), scale = function (m) { return Math.max(0, m) / (hours * 60) * 100; };
+  var rows = byK.map(function (s) {
+    var d = L ? L.days[s.k] : null, rec = s.span - s.breakMin, orig = recById[s.id] != null ? recById[s.id] : rec;
+    var dl = s.label.split(' '), short = d && d.paid != null ? d.recorded - d.paid : null;
+    var segHTML = '', label = '', fig = '', aria = dayOf(s.label) + ' ' + dl[1] + ': ';
+    var bar = '<span class="bar' + (d && d.paid != null ? '' : ' unk') + '" style="width:' + (d && d.paid != null ? scale(Math.min(d.paid, d.recorded)) : scale(rec)) + '%"></span>';
+    var ghost = orig > rec + 0.5 ? '<span class="ghost" style="width:' + scale(orig) + '%" title="your original time"></span>' : '';
+    if (!d || d.paid == null) {
+      fig = '<b>' + hm(rec) + '</b><small>paid: ?</small>';
+      aria += 'your record ' + durSpoken(rec) + ', paid hours for this day not checked yet.';
+    } else if (short > 0) {
+      var x0 = scale(d.paid), w = scale(short), cls = d.open > 0 ? 'open' : (d.sup > 0 ? 'sup' : 'expl');
+      segHTML = '<span class="seg ' + cls + '" style="left:' + x0 + '%;width:' + w + '%"></span>' + (d.sup > 0 ? '<span class="link" style="left:' + (x0 + w) + '%"></span>' : '');
+      var lab = cls === 'expl' ? (d.lines.some(function (l) { return l.part === 'break'; }) ? 'break taken' : 'left earlier') : durL(short);
+      label = '<span class="seglabel ' + cls + '" style="left:' + Math.min(x0, 100 - 18) + '%">' + lab + '</span>';
+      if (d.sup > 0) fig = '<b class="money">' + M(d.supCents) + '</b><small>' + (d.open > 0 ? '+ ' + durL(d.open) + ' open' : 'supported') + '</small>';
+      else if (cls === 'expl') fig = '<b>' + hm(d.paid) + '</b><small>explained</small>';
+      else fig = '<b>' + hm(d.paid) + '</b><small>of ' + hm(d.recorded) + '</small>';
+      aria += 'your record ' + durSpoken(d.recorded) + ', paid ' + durSpoken(d.paid) + '. ' + durSpoken(short) + ' short: ' + (d.sup > 0 ? M(d.supCents) + ' supported' + (d.open > 0 ? ', ' + durSpoken(d.open) + ' still open' : '') : cls === 'expl' ? 'explained' : 'not settled yet') + '.';
+    } else if (short < 0) {
+      fig = '<b>' + hm(d.paid) + '</b><small>' + durL(-short) + ' extra</small>';
+      aria += 'paid ' + durSpoken(d.paid) + ', which is ' + durSpoken(-short) + ' more than your record.';
+    } else {
+      fig = '<b>' + hm(d.paid) + '</b><small class="ok">matches</small>';
+      aria += (d.source === 'corrected' ? 'corrected time ' : 'your record ') + durSpoken(d.recorded) + ', paid in full.';
+    }
+    if (ghost) aria += ' Your original entry was ' + durSpoken(orig) + '.';
+    var pressed = sess().sel === s.id ? 'true' : 'false', can = d && (d.open > 0 || d.status === 'notCompared');
+    return '<li><button class="row" type="button" data-k="' + s.k + '" data-id="' + esc(s.id) + '" aria-pressed="' + pressed + '" aria-label="' + esc(aria + (can ? ' Select to check this day.' : '')) + '">' +
+      '<span class="day" aria-hidden="true"><span class="dayname">' + dl[0] + '</span><small>' + dl[1] + '</small></span>' +
+      '<span class="trackwrap" aria-hidden="true">' + label + '<span class="track" style="--hours:' + hours + '">' + ghost + bar + segHTML + '</span></span>' +
+      '<span class="fig" aria-hidden="true">' + fig + '</span></button></li>';
+  }).join('');
+  var ticks = ''; for (var h = 0; h <= hours; h++) ticks += '<span style="left:' + (h / hours * 100) + '%">' + h + (h === 0 ? ' h' : '') + '</span>';
+  var title = mode === 'me' ? 'Your shifts' : EX[mode].weekTitle;
+  return '<section class="week" aria-labelledby="wk"><div class="weekhead"><span id="wk">' + esc(title) + '</span><span aria-hidden="true">' + (L ? 'paid \u00b7 missing' : 'recorded') + '</span></div>' +
+    '<ol class="rows">' + rows + '</ol><div class="axis" aria-hidden="true"><span></span><span class="ticks">' + ticks + '</span><span></span></div>' +
+    '<ul class="legend' + (L ? '' : ' pre') + '" aria-hidden="true">' + (L ? '<li><i class="k-paid"></i>paid</li><li><i class="k-open"></i>missing, not settled</li><li><i class="k-sup"></i>missing, supported</li>' : '<li><i class="k-unk"></i>recorded, paid hours not checked</li>') + '</ul></section>';
+}
+function stubHTML(r) {
+  var o = r.observed, p = r.ctx.period, rate = M(r.ctx.rate);
+  var per = p ? SP._internal.dayLabel(p.start).split(' ')[1] + '\u2013' + SP._internal.dayLabel(p.end).split(' ')[1] + ', ' + p.end.slice(0, 4) : '';
+  var big = !!r.discrepancy, wk = r.workweek && r.workweek.matters ? r.workweek.outs.map(function (x) { return x.expected; }) : null;
+  if (wk) {   // the record's pay depends on the start day: show the range, never one start day's figure
+    var lo = Math.min.apply(null, wk), hi = Math.max.apply(null, wk);
+    return '<section class="stub" aria-label="Pay stub summary"><h2><span>Pay stub ' + esc(per) + '</span><span>' + (mode === 'me' ? 'yours' : 'fictional') + '</span></h2><table>' +
+      '<tr class="rate"><td>Hourly rate</td><td></td><td>' + rate + '</td></tr>' +
+      '<tr><td>Your record</td><td>' + hm(o.recordedMin) + '</td><td>' + M(lo) + (hi > lo ? '\u2013' + M(hi) : '') + '</td></tr>' +
+      '<tr><td>Stub paid</td><td>' + hm(o.paidMin) + '</td><td>' + M(o.stubGross) + '</td></tr>' +
+      '<tr class="total"><td>Difference</td><td>' + hm(o.diffMin) + '</td><td>depends on start day</td></tr></table><p class="fine" style="margin:6px 0 0">Your record\u2019s pay depends on which day the workweek starts, because overtime is counted per workweek.</p></section>';
+  }
+  return '<section class="stub" aria-label="Pay stub summary"><h2><span>Pay stub ' + esc(per) + '</span><span>' + (mode === 'me' ? 'yours' : 'fictional') + '</span></h2><table>' +
+    '<tr class="rate"><td>Hourly rate</td><td></td><td>' + rate + '</td></tr>' +
+    '<tr><td>' + (o.corrected ? 'Your times (corrected)' : 'Your record') + '</td><td>' + hm(o.recordedMin) + '</td><td>' + M(o.expectedGross) + '</td></tr>' +
+    '<tr><td>Stub paid</td><td>' + hm(o.paidMin) + '</td><td>' + M(o.stubGross) + '</td></tr>' +
+    '<tr class="total' + (big ? '' : ' zero') + '"><td>' + (o.diffCents > 3 ? 'Paid above record' : 'Difference') + '</td><td>' + hm(o.diffMin) + '</td><td>' + M(Math.abs(o.diffCents)) + (big ? ' difference' : '') + '</td></tr></table></section>';
+}
+
+// ---------- result ----------
+function headingFor(r) {
+  var c = r.conclusion, L = r.ledger, open = L ? L.days.filter(function (d) { return d.open > 0; }) : [];
+  switch (c.type) {
+    case 'workweek': return 'Ask payroll when your workweek starts';
+    case 'noGap': return r.observed.corrected ? 'Nothing to ask payroll for' : 'Your recorded hours match';
+    case 'supported':
+      if (c.owedCents > 3) { var sd = L ? L.days.filter(function (d) { return d.sup > 0; }) : [], allBreak = sd.length && sd.every(function (d) { return d.lines.every(function (l) { return l.part === 'break'; }); });
+        return allBreak ? countText(sd.length) + ' deduction' + (sd.length > 1 ? 's' : '') + ' worth asking about' : M(c.owedCents) + ' worth asking about'; }
+      return L ? 'The missing time is explained' : 'No underpayment shown';
+    case 'partial': return 'Supported so far: ' + M(c.owedCents);
+    case 'notShown': return 'No underpayment shown yet';
+    case 'calculated': if (noDaily(r)) return 'Request your daily timecard';
+      return open.length === 1 ? 'Check ' + dayOf(open[0].label) + '\u2019s times' : 'Not documented yet';
+    case 'unresolved':
+      if (noDaily(r)) return 'Request your daily timecard';
+      if (open.length > 1 && open.every(function (d) { return d.lines.some(function (l) { return l.part === 'break' && l.state === 'open' && !l.candidate; }) && d.lines.every(function (l) { return l.part === 'break' || !l.open; }); })) return countText(open.length) + ' deducted breaks to check';
+      return open.length === 1 ? 'Check ' + dayOf(open[0].label) : open.length ? countText(open.length) + ' days still open' : 'Not settled yet';
+    case 'outside': return 'Something else is going on';
+    case 'invalid': return 'Fix an entry first';
+    case 'unsupported': return 'Hourly pay only';
+  }
+  return 'Result';
+}
+function basisHTML(r) {
+  var ev = sess().ev, SRCW = { clock: 'your clock record', schedule: 'the posted schedule', memory: 'your notes', corrected: 'your proof' };
+  var TOOK = { worked: 'worked through the break', took: 'took the break', unsure: 'not sure' };
+  var rows = r.ledger.days.filter(function (d) { return d.sup > 0 || d.open > 0 || d.expl > 0; }).map(function (d) {
+    var s = r.ctx.shifts[d.k], id = s.id != null ? s.id : d.k, t = ev['took:' + id], brk = d.lines.filter(function (l) { return l.part === 'break'; })[0], tm = d.lines.filter(function (l) { return l.part === 'time'; })[0];
+    var amt = [d.supCents > 0 ? M(d.supCents) + ' to ask about' : '', d.openCents > 0 ? 'up to ' + M(d.openCents) + ' open' : '', d.explCents > 0 ? M(d.explCents) + ' explained' : ''].filter(Boolean).join(' \u00b7 ');
+    var rec = 'Timecard: paid ' + SP._internal.hrs(d.paid) + ' h' + (d.deduction ? ', ' + d.deduction + '-minute deduction' : '') + '. Times from ' + SRCW[d.source] + '.';
+    var said = t ? 'You said: ' + TOOK[t] + '.' : (ev['proof:' + id] ? 'Your proof bounds the time.' : '');
+    var unk = brk && brk.state === 'open' ? (t === 'unsure' ? 'Whether you took the break.' : 'Not answered yet.') : (tm && tm.open > 0 ? 'Exactly when you started or left.' : (brk && brk.state === 'supported' ? 'Payroll may have no break punch that confirms it.' : ''));
+    return '<li><b>' + esc(d.label) + '</b> \u2014 ' + esc(amt) + '<br><span class="fine">' + esc(rec) + (said ? ' ' + esc(said) : '') + (unk ? ' Still unknown: ' + esc(unk) : '') + '</span></li>';
+  }).join('');
+  return rows ? '<details class="expl basis"><summary>What each amount rests on</summary><ul class="reasons plain">' + rows + '</ul></details>' : '';
+}
+function noDaily(r) { var c = r.conclusion; return !r.ledger && sess().ev.dailyPaid === 'unavailable' && (c.type === 'unresolved' || c.type === 'calculated') && r.observed.diffMin < 0; }
+function resultHTML(r) {
+  if (r.ww && !r._wwDone) { r._wwDone = true; return wwHTML(r) + resultHTML(r); }
+  var c = r.conclusion, o = r.observed, cls = 'r-open';
+  if (c.type === 'noGap' || (c.type === 'supported' && !(c.owedCents > 3))) cls = 'r-ok'; else if (c.type === 'supported') cls = 'r-sup';
+  if (c.type === 'workweek' || noDaily(r)) cls = 'r-open';
+  var sup = c.supportedCents != null ? c.supportedCents : (c.type === 'supported' || c.type === 'partial' ? c.owedCents : 0);
+  var open = c.openCents != null ? c.openCents : (c.owedRange ? Math.max(0, c.owedRange[1] - (sup || 0)) : 0);
+  var expl = r.ledger ? Math.max(0, Math.abs(o.diffCents) - (sup || 0) - open) : null;   // in day mode the three parts add up to the gap
+  var nums = c.type === 'noGap' ? '' : '<div class="nums">' + (expl != null ? '<div><small>Explained</small><b>' + M(expl) + '</b></div>' : '<div><small>Difference</small><b>' + M(Math.abs(o.diffCents)) + '</b></div>') + '<div class="n-sup"><small>Supported</small><b>' + M(sup || 0) + '</b></div><div class="n-open"><small>Still open</small><b>' + M(open) + '</b></div></div>';
+  var why = c.text;
+  if (c.type === 'workweek') {
+    var ww = r.workweek, est = ww.worstShortCents - ww.firmCents;
+    nums = '<div class="nums two"><div class="n-sup"><small>Supported under every start day</small><b>' + M(ww.firmCents) + '</b></div><div class="n-open"><small>Estimate if it starts ' + esc(ww.worstDay) + '</small><b>' + (est > 3 ? (ww.outs.filter(function (x) { return x.short > 3; }).length > 1 ? 'up to ' : '') + M(est) + ' more' : M(0)) + '</b></div></div>';
+  } else if (noDaily(r)) {
+    var srcw = r.ctx.shifts.every(function (s) { return s.source === 'clock'; }) ? 'clock record' : r.ctx.shifts.every(function (s) { return s.source === 'schedule'; }) ? 'schedule' : 'notes';
+    nums = '<div class="nums two"><div><small>Your ' + srcw + ' vs the stub</small><b>' + M(Math.abs(o.diffCents)) + '</b></div><div class="n-sup"><small>Correction supported</small><b>' + M(sup || 0) + '</b></div></div>';
+    why = 'Your ' + srcw + (srcw === 'notes' ? ' come to ' : ' comes to ') + durL(Math.abs(o.diffMin)) + ' (' + M(Math.abs(o.diffCents)) + ') more than the stub pays. That is a difference in the records, not yet an amount you can ask to be paid: without the daily timecard nobody can tell whether the time went to unpaid work, a break, or ' + (srcw === 'clock record' ? 'a punch that was edited' : srcw === 'schedule' ? 'a shift that ended earlier than scheduled' : 'a shift that ended earlier than you remember') + '. Ask payroll for the daily timecard first. The message below asks for it.' +
+      (r.ww && r.ww.matters ? ' Overtime also depends on which day your workweek starts, so no amount holds for every start day yet. The message asks about that too.' : '');
+  }
+  if (c.type === 'noGap' && o.corrected) {
+    var cd = r.ctx.shifts.filter(function (s) { return s.corrected; }).map(function (s) { return s.label; });
+    why = 'Your proof shows shorter shifts than ' + (r.ctx.shifts.some(function (s) { return s.source === 'schedule'; }) ? 'the schedule' : 'your record') + ' on ' + cd.join(', ').replace(/, ([^,]*)$/, ' and $1') + '. The stub pays for the time those records show, so the missing minutes were never worked.';
+  }
+  var reasons = (c.reasons || []).map(function (x) { return '<li class="st-' + x.state + '">' + esc(x.text) + '</li>'; }).join('');
+  var basis = r.ledger ? basisHTML(r) : '';
+  return '<section class="card result ' + cls + '" aria-labelledby="rh"><p class="eyebrow">What the evidence shows</p><h2 id="rh" tabindex="-1">' + esc(headingFor(r)) + '</h2>' + nums +
+    '<p class="why">' + esc(why) + '</p>' + (reasons ? '<ul class="reasons">' + reasons + '</ul>' : '') + basis + '</section>';
+}
+
+// ---------- the next question ----------
+function extFor(r, k) { var m = /^(\w+):(\d+)$/.exec(k); if (!m) return k; var sh = r.ctx.shifts[+m[2]]; return m[1] + ':' + (sh.id != null ? sh.id : m[2]); }
+function pendingKey(r) {
+  var s = sess();
+  if (s.sel != null && r.ledger) { var d = r.ledger.days.filter(function (x) { return x.id === s.sel; })[0]; if (d && d.needs.length) return extFor(r, d.needs[0]); }
+  if (r.next) return r.next.key;
+  // A long pay period can outlast the engine's automatic question budget.
+  // Keep offering the next unanswered, specific break check in the UI.
+  if (r.ledger && r.ledger.consistent) {
+    for (var i = 0; i < r.ledger.days.length; i++) {
+      var need = r.ledger.days[i].needs.filter(function (k) { return /^took:/.test(k); })[0];
+      if (need && !(extFor(r, need) in s.ev)) return extFor(r, need);
+    }
+  }
+  return null;
+}
+function shiftOfKey(r, key) { var id = key.split(':')[1]; return r.ctx.shifts.filter(function (s) { return String(s.id) === id; })[0]; }
+function questionHTML(r) {
+  var key = pendingKey(r); if (!key) return '';
+  var kind = key.split(':')[0], ex = mode === 'me' ? null : EX[mode], h = '', body = '', sh = /:/.test(key) ? shiftOfKey(r, key) : null, d = sh && r.ledger ? r.ledger.days[sh.k] : null;
+  var head = function (eyebrow, title) { return '<p class="eyebrow">' + eyebrow + '</p><h2 id="qh" tabindex="-1">' + esc(title) + '</h2>'; };
+  if (kind === 'dailyPaid') {
+    if (ex) {
+      h = head('Next step', 'Which days are short?');
+      body = '<p>The stub gives one total. Compare it with the daily timecard to find the gap.</p>' +
+        '<div class="actions" style="margin-top:8px"><button class="btn primary" data-act="compare">Compare timecard</button></div>' +
+        '<p class="fine" style="margin-top:8px">In this example the timecard is ready. For your own check, you enter the daily hours.</p>';
+    } else {
+      h = head('Next step', 'Open your timecard or pay portal');
+      body = '<p>For each day, copy the <b>paid hours</b> and any <b>break deduction</b> exactly as the timecard shows them. These are payroll\u2019s numbers, not yours. Leave a box blank if it doesn\u2019t say.</p>' +
+        (r.ctx.shifts.length > 2 ? '<div class="fillall"><p class="hint" style="margin:0 0 4px"><b>Same on most days?</b> Fill the empty days once, then fix the exceptions.</p><div class="pd"><b>All</b><div><label for="pd-all">Paid hours</label><input type="text" inputmode="decimal" id="pd-all" placeholder="5.5"></div><div><label for="dd-all">Break deducted <small>min</small></label><input type="number" min="0" id="dd-all" placeholder="30"></div></div><button class="btn small" data-act="fill-days">Fill empty days</button><p class="fine" id="fill-status" role="status"></p></div>' : '') +
+        '<div class="perday">' +
+        r.ctx.shifts.map(function (s) { return '<div class="pd"><b>' + esc(s.label) + '</b><div><label for="pd-' + s.id + '">Paid hours<span class="sr"> on ' + esc(s.label) + '</span></label><input type="text" inputmode="decimal" id="pd-' + s.id + '" placeholder="4:30 or 4.5"></div><div><label for="dd-' + s.id + '">Break deducted <small>min</small><span class="sr"> on ' + esc(s.label) + '</span></label><input type="number" min="0" max="240" inputmode="numeric" id="dd-' + s.id + '" placeholder="blank = not shown"></div></div>'; }).join('') +
+        '</div><p class="err" id="pd-err" role="alert" hidden></p><div class="actions"><button class="btn primary" data-act="paid-submit">Compare</button></div>' +
+        '<button class="btn quiet cant" data-act="ans" data-k="dailyPaid" data-v="unavailable" data-l="Daily hours: can\u2019t see them">I can\u2019t see daily hours</button>';
+    }
+  } else if (kind === 'deductions') {
+    h = head('Next step', 'Which days show a meal or break deduction?');
+    body = '<div class="perday">' + r.ctx.shifts.map(function (s) { return '<div class="pd"><b>' + esc(s.label) + '</b><div style="grid-column:span 2"><label for="dd-' + s.id + '">Break deducted <small>minutes, blank if not shown</small><span class="sr"> on ' + esc(s.label) + '</span></label><input type="number" min="0" max="240" id="dd-' + s.id + '"></div></div>'; }).join('') +
+      '</div><div class="actions"><button class="btn primary" data-act="ded-submit">Save</button></div><button class="btn quiet cant" data-act="ans" data-k="deductions" data-v="unavailable" data-l="Deductions: can\u2019t tell">The timecard doesn\u2019t say</button>';
+  } else if (kind === 'breakLine') {
+    h = head('Next step', 'Any break deduction on a day you didn\u2019t take one?');
+    body = '<p>Your timecard doesn\u2019t list deductions day by day. Does it show any meal or break deduction for a day you worked straight through?</p><div class="choice three">' +
+      '<button class="btn" data-act="ans" data-k="breakLine" data-v="yes" data-l="Timecard shows a break deduction">Yes</button><button class="btn" data-act="ans" data-k="breakLine" data-v="no" data-l="No break deductions shown">No</button><button class="btn" data-act="ans" data-k="breakLine" data-v="unavailable" data-l="Break deductions: can\u2019t tell">Can\u2019t tell</button></div>';
+  } else if (kind === 'took') {
+    var dn = dayOf(sh.label), bl = d ? d.lines.filter(function (l) { return l.part === 'break'; })[0] : null, mins = bl ? bl.min : 30, known = d && d.deduction != null;
+    h = head(dn + ' \u00b7 ' + sh.label.split(' ')[1], known ? 'The timecard took off a ' + durL(mins) + ' break. Did you take it?' : dn + ' is ' + durL(mins) + ' short. Did you take a break?');
+    var note = ex && ex.notes && ex.notes[sh.id] ? '<div class="doc"><b>Shift notes, ' + dn + ' (fictional)</b>\u201c' + esc(ex.notes[sh.id]) + '\u201d</div>' : '';
+    var allNotes = ex && ex.notes ? r.ledger.days.filter(function (x) { return x.needs.some(function (n) { return /^took:/.test(n); }) && ex.notes[x.id]; }) : [];
+    var pv = previewTook(r, key), LBL = { worked: dn + ': worked through the break', took: dn + ': took the break', unsure: dn + ': not sure about the break' };
+    if (pv) body = note + '<p class="eyebrow" style="margin-top:10px" id="wwc">What would change this?</p><div class="choice opts" role="group" aria-labelledby="wwc">' + pv.map(function (p) {
+        return '<button class="btn opt" data-act="ans" data-k="' + key + '" data-v="' + p.v + '" data-l="' + esc(LBL[p.v]) + '" data-preview-sup="' + p.sup + '" data-preview-open="' + p.open + '"><span>' + p.label + '</span><small>' + esc(previewLine(p)) + '</small></button>'; }).join('') + '</div>' +
+      '<p class="fine" style="margin-top:8px">A break punch or your own notes from ' + dn + ' would settle this. If the deduction is automatic, payroll\u2019s records may not show whether you worked through it. Nothing changes until you choose.</p>';
+    else body = note + '<p class="fine" style="margin:8px 0 0">' + (r.ww && r.ww.matters ? 'Choose your workweek start above to see what each answer would change.' : 'Missing Minutes can\u2019t show the effect of each answer here yet, because other parts of this week are still open.') + '</p><div class="choice three"><button class="btn" data-act="ans" data-k="' + key + '" data-v="worked" data-l="' + dn + ': worked through the break">I worked through it</button>' +
+      '<button class="btn" data-act="ans" data-k="' + key + '" data-v="took" data-l="' + dn + ': took the break">I took the break</button>' +
+      '<button class="btn" data-act="ans" data-k="' + key + '" data-v="unsure" data-l="' + dn + ': not sure about the break">Not sure</button></div>';
+    var many = r.ledger ? r.ledger.days.filter(function (x) { return x.needs.some(function (n) { return /^took:/.test(n); }); }) : [];
+    if (many.length > 1) body += '<details class="bulk"><summary>Answer several days at once (' + many.length + ' days)</summary><p class="fine">Choose for each day. Nothing is assumed; days you leave blank stay open.</p>' +
+      many.map(function (x) { var sx = r.ctx.shifts[x.k], idx = sx.id != null ? sx.id : x.k, nm = x.label;
+        return '<fieldset class="bk"><legend>' + esc(nm) + '</legend>' + [['worked', 'Worked through'], ['took', 'Took it'], ['unsure', 'Not sure']].map(function (o) { return '<label><input type="radio" name="bk-' + esc(idx) + '" value="' + o[0] + '" data-bulk="' + esc(idx) + '" data-day="' + esc(nm) + '"> ' + o[1] + '</label>'; }).join('') + '</fieldset>'; }).join('') +
+      '<div class="actions"><button class="btn small" data-act="bulk-set" data-v="worked">Set all to worked through</button><button class="btn small primary" data-act="bulk-save">Save these answers</button></div><p class="fine" id="bulk-status" role="status"></p></details>';
+    body +=
+      (allNotes.length > 1 ? '<button class="btn quiet cant" data-act="notes-all">Use the notes for ' + esc(allNotes.map(function (x) { return x.label.split(' ')[0]; }).join(', ').replace(/, ([^,]*)$/, ' and $1')) + '</button>' : '');
+  } else if (kind === 'myEvidence' || kind === 'correctedTimes') {
+    var dn2 = dayOf(sh.label), shot = ex && ex.shots ? ex.shots[sh.id] : null, src = sh.corrected ? 'corrected' : sh.source;
+    h = head(dn2 + ' \u00b7 ' + sh.label.split(' ')[1], kind === 'correctedTimes' ? 'What times does your proof show for ' + dn2 + '?' : 'Do you have anything showing when you left on ' + dn2 + '?');
+    body = '<p>' + (src === 'schedule' ? 'These times come from the schedule. A schedule shows planned time, not time worked.' : src === 'memory' ? 'These times are from memory.' : 'Payroll and your record disagree here.') + ' A punch photo, a text you sent, or a receipt counts.</p>';
+    if (shot) {
+      var allShots = r.ledger.days.filter(function (x) { return x.needs.some(function (n) { return /^myEvidence:|^correctedTimes:/.test(n); }) && ex.shots[x.id]; });
+      body += '<div class="doc"><b>Clock screenshot, ' + dn2 + ' (fictional)</b>In ' + t12(shot[0]) + ' \u2192 Out ' + t12(shot[1]) + '</div><div class="actions"><button class="btn primary" data-act="shot" data-id="' + sh.id + '">Use this screenshot</button></div>' +
+        (allShots.length > 1 ? '<button class="btn quiet cant" data-act="shots-all">Use all ' + countText(allShots.length).toLowerCase() + ' screenshots</button>' : '');
+    }
+    body += '<details' + (shot ? '' : ' open') + '><summary>' + (shot ? 'Or enter what you have' : 'Enter what you have') + '</summary>' + proofForm(sh) + '</details>' +
+      '<button class="btn quiet cant" data-act="ans" data-k="myEvidence:' + sh.id + '" data-v="unavailable" data-l="' + dn2 + ': nothing to show">I don\u2019t have anything for ' + dn2 + '</button>';
+  } else if (kind === 'rateLines') {
+    h = head('Next step', 'What rate is printed on the stub?');
+    body = '<p>Look at the hours lines. If there are two rates, enter both, like <span style="font-family:var(--mono)">$16.00 + $16.48</span>.</p><label for="rl">Rate(s) on the stub</label><input type="text" id="rl" inputmode="decimal" aria-describedby="rl-err"><p class="err" id="rl-err" role="alert" hidden></p><div class="actions"><button class="btn primary" data-act="rate-submit">Save</button></div><button class="btn quiet cant" data-act="ans" data-k="rateLines" data-v="unavailable" data-l="Stub rate: can\u2019t see it">The stub doesn\u2019t show it</button>';
+  } else if (kind === 'extraDay') {
+    h = head('Next step', 'Is there a day on the timecard that\u2019s not on your list?');
+    body = '<div class="choice three"><button class="btn" data-act="ans" data-k="extraDay" data-v="yes" data-l="Timecard has an extra day">Yes</button><button class="btn" data-act="ans" data-k="extraDay" data-v="no" data-l="No extra days">No</button><button class="btn" data-act="ans" data-k="extraDay" data-v="unavailable" data-l="Extra day: can\u2019t tell">Can\u2019t tell</button></div>';
+  } else return '';
+  return '<section class="card q" aria-labelledby="qh">' + h + body + '</section>';
+}
+function previewTook(r, key) {
+  if (r.ww && r.ww.matters) return null;   // amounts would silently assume a Sunday workweek
+  var base = sess().ev, out = [['worked', 'I worked through it'], ['took', 'I took the break'], ['unsure', 'Not sure']].map(function (o) {
+    var ev2 = JSON.parse(JSON.stringify(base)); ev2[key] = o[0];
+    var r2 = SP.investigate(inputOf(), ev2), c = r2 && r2.conclusion, L2 = r2 && r2.ledger;
+    if (!c || !L2) return { v: o[0], label: o[1], ok: false, sup: 0, open: 0, days: [] };
+    var sup = c.supportedCents != null ? c.supportedCents : (c.type === 'supported' || c.type === 'partial' ? c.owedCents || 0 : 0);
+    return { v: o[0], label: o[1], ok: !!L2, sup: sup, open: c.openCents || 0, days: L2 ? L2.days.filter(function (x) { return x.sup > 0; }).map(function (x) { return x.label.split(' ')[0]; }) : [] };
+  });
+  var differs = out.some(function (x) { return x.sup !== out[0].sup || x.open !== out[0].open; });
+  return out.every(function (x) { return x.ok; }) && differs ? out : null;   // only when the engine can bound every outcome and they differ
+}
+function previewLine(p) {
+  var a = p.sup > 0 ? 'Ask about ' + M(p.sup) + (p.days.length ? ' (' + p.days.join(', ') + ')' : '') : 'Nothing to ask about yet';
+  return a + (p.open > 0 ? '; up to ' + M(p.open) + ' still open' : '');
+}
+function proofForm(sh) {
+  var id = sh.id, opt = function (pfx) { return pfx === 's' ? '<option value="">What does it show?</option><option value="exact">at exactly</option><option value="notAfter">already working by</option><option value="unknown">not shown</option>' : '<option value="">What does it show?</option><option value="exact">at exactly (a clock or punch record)</option><option value="notAfter">had left by</option><option value="notBefore">still working at</option><option value="approx">around (\u00b115 min)</option><option value="unknown">not shown</option>'; };
+  return '<div class="grid2" style="margin-top:8px"><div><label for="pk-s-' + id + '">Start</label><select id="pk-s-' + id + '">' + opt('s') + '</select></div><div><label for="pt-s-' + id + '">Time</label><input type="time" id="pt-s-' + id + '"></div>' +
+    '<div><label for="pk-e-' + id + '">End</label><select id="pk-e-' + id + '">' + opt('e') + '</select></div><div><label for="pt-e-' + id + '">Time</label><input type="time" id="pt-e-' + id + '"></div></div>' +
+    '<p class="hint">A text that says \u201cjust got off\u201d at 9:05 means you had left by 9:05, not that you left at 9:05.</p><p class="err" id="pe-' + id + '" role="alert" hidden></p><div class="actions"><button class="btn" data-act="proof-submit" data-id="' + id + '">Save what this shows</button></div>';
+}
+function proofText(p) {
+  var w = { exact: 'at', notAfter: 'by', notBefore: 'still working at', approx: 'around' };
+  var a = p.start.kind === 'unknown' ? '' : 'started ' + w[p.start.kind] + ' ' + t12(p.start.t), b = p.end.kind === 'unknown' ? '' : (p.end.kind === 'notBefore' ? 'still working at ' : 'left ' + w[p.end.kind] + ' ') + t12(p.end.t);
+  return [a, b].filter(Boolean).join(', ');
+}
+
+// ---------- checks done, explanations, message ----------
+function alertsHTML(r) {
+  var items = (r.warnings || []).concat((r.notes || []).filter(function (n) { return /outside this pay period|past midnight|crosses midnight/.test(n); }));
+  if (r.ignoredEvidence && r.ignoredEvidence.length) items.push('Some earlier answers were for shifts that are no longer in your list, so they no longer count.');
+  return items.length ? '<div class="notice" role="note"><b>Check before relying on this:</b><ul style="margin:4px 0 0;padding-left:18px">' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' : '';
+}
+function checksHTML(r) {
+  var s = sess(); if (!s.order.length) return '';
+  return '<section class="card" aria-labelledby="ch"><h3 id="ch">What you\u2019ve checked</h3><ul class="checks">' + s.order.map(function (e, i) { return '<li><span>' + esc(e.label) + '</span><button class="btn quiet small" data-act="undo" data-i="' + i + '" aria-label="Change: ' + esc(e.label) + '">Change</button></li>'; }).join('') + '</ul>' +
+    '</section>';
+}
+function explHTML(r) {
+  var ex = r.explanations || []; if (!ex.length || !r.discrepancy) return '';
+  if (r.ledger && r.ledger.consistent && r.conclusion.type === 'supported') {
+    return '<details class="expl"><summary>How this result was calculated</summary><p class="fine">The shift breakdown uses your timecard and answers. Change an answer above to see what depends on it. Payroll can confirm any correction.</p><p class="fine"><a href="methods.html">How Missing Minutes decides</a></p></details>';
+  }
+  var live = ex.filter(function (h) { return h.live; }), out = ex.filter(function (h) { return !h.live; });
+  return '<details class="expl"><summary>Explanations considered (' + live.length + ' still possible, ' + out.length + ' ruled out)</summary><ul class="expl-list">' +
+    live.map(function (h) { return '<li>' + esc(h.label) + '</li>'; }).join('') + out.map(function (h) { return '<li class="out">' + esc(h.label) + '</li>'; }).join('') + '</ul>' +
+    '<p class="fine">' + esc((r.uncertainty || []).join(' ')) + '</p><p class="fine"><a href="methods.html">How Missing Minutes decides</a></p></details>';
+}
+function messageHTML(r) {
+  if (!r.discrepancy) return '';
+  var msg = r.message || '';
+  if (!msg) return '<section class="card" id="msgbox"><h3>Message to payroll</h3><p class="fine">' + (r.ledger && !r.ledger.days.some(function (d) { return d.sup > 0 || d.open > 0; }) ? 'No correction to ask for: your answers explain every difference.' : 'Nothing specific to ask payroll yet. ' + (r.ww && r.ww.matters ? 'First find out which day your workweek starts (above).' : 'Answer the open question above, or ask payroll for your punch report for this period.')) + '</p></section>';
+  r = Object.create(r); r.message = msg;
+  // the draft follows the evidence; once the worker has edited it, a change of evidence never overwrites their words silently
+  var d = draftFor(), key = JSON.stringify(sess().ev) + JSON.stringify(inputOf());
+  if (d.key !== key) { d.key = key; if (d.edited && d.text !== r.message) { d.stale = true; d.fresh = r.message; } else { d.text = d.base = r.message; d.edited = d.stale = false; } }
+  var staleBox = d.stale ? '<div class="notice" id="stale-note" role="alert" style="margin:8px 0"><b>Your answers changed after you edited this message.</b> It may describe the old answers. <div class="actions" style="margin-top:6px"><button class="btn small primary" data-act="draft-fresh">Use the updated message</button><button class="btn small" data-act="draft-keep">Keep my edits</button></div></div>' : '';
+  return '<details class="card" id="msgbox"' + (r.conclusion.type === 'supported' || r.conclusion.type === 'partial' || r.conclusion.type === 'workweek' || noDaily(r) ? ' open' : '') + '><summary>Message to payroll</summary><p class="fine" style="margin-top:6px">A calm question with dates. Edit it, then copy it into email or the pay portal. Missing Minutes never sends anything.</p>' +
+    staleBox + '<label for="msg" class="sr">Message to payroll</label><textarea id="msg">' + esc(d.text) + '</textarea><div class="actions"><button class="btn primary" data-act="copy"' + (d.stale ? ' aria-disabled="true" aria-describedby="stale-note"' : '') + '>Copy message</button><button class="btn" data-act="print">Print summary</button></div><p class="fine" id="copied" role="status" aria-live="polite"></p></details>';
+}
+
+// ---------- personal entry ----------
+function periodDates(p) { var out = []; if (!p.start || !p.end) return out; var a = new Date(p.start + 'T12:00:00Z'), b = new Date(p.end + 'T12:00:00Z'); if (isNaN(a) || isNaN(b) || b < a || (b - a) / 864e5 > 31) return out; for (var d = a; d <= b; d = new Date(+d + 864e5)) out.push(d.toISOString().slice(0, 10)); return out; }
+var SRC = [['clock', 'Clock or punch record'], ['schedule', 'Schedule'], ['memory', 'Memory']];
+function srcOpt(v) { return SRC.map(function (o) { return '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join(''); }
+function entryHTML() {
+  var me = S.me, inp = me.input, st = inp.stub, pre = SP.investigate(inp, {}), errs = me.showErrors ? (pre.errors || []) : [], ef = {};
+  var warns = inp.shifts.length ? (pre.warnings || []).concat((pre.notes || []).filter(function (n) { return /outside this pay period|past midnight|crosses midnight/.test(n); })) : [];
+  errs.forEach(function (e) { (ef[e.field] = ef[e.field] || []).push(e.msg); });
+  var fid = function (f) { return 'e-' + f.replace(/[^\w]/g, ''); };
+  var fe = function (f) { return ef[f] ? '<p class="err" id="' + fid(f) + '">' + esc(ef[f].join(' ')) + '</p>' : ''; };
+  var inv = function (f) { return ef[f] ? ' aria-invalid="true" aria-describedby="' + fid(f) + '"' : ''; };
+  var dates = periodDates(inp.period), used = {}; inp.shifts.forEach(function (s) { used[s.date] = 1; });
+  var h = '<div class="form"><div><p class="kicker">Your paycheck \u00b7 stays on this device</p><h1>Where did your missing minutes go?</h1><p class="sub">Enter one pay stub and the shifts it covers. Missing Minutes compares them and asks only for what it needs next. Nothing is saved: refreshing the page clears it.</p></div>';
+  if (me.notice) h += '<p class="notice" role="note">' + esc(me.notice) + '</p>';
+  function errTarget(e) {
+    var f=e.field, map={period:inp.period.start?'f-pe':'f-ps',rate:'f-rate',rateChange:/date/.test(e.msg)?'f-rcd':'f-rcr','stub.regHours':'f-reg','stub.gross':'f-gross','stub.otHours':'f-ot','stub.net':'f-net',shifts:'add-shift',payType:'f-pt'};
+    if (f.indexOf('shift:')===0) return (/break/.test(e.msg)?'s-b-':/time/.test(e.msg)?'s-i-':'s-d-')+f.slice(6);
+    return map[f] || 'f-ps';
+  }
+  h += '<div class="gather"><b>Have these ready</b><ul><li>Your pay stub: gross pay (before taxes), regular and overtime hours, rate, pay period</li><li>Your shift times, and where they came from: a punch record, the posted schedule, or your own notes</li><li>If you can see it: the daily timecard in your pay portal (paid hours and break deductions for each day)</li></ul>' +
+    '<details><summary>Show a sample stub (fictional)</summary><table class="sample"><tr><td>Pay period</td><td>01/10/27\u201301/16/27</td><td class="fine">\u2192 pay period dates</td></tr><tr><td>Regular 19.50 \u00d7 16.48</td><td>321.36</td><td class="fine">\u2192 regular hours, rate</td></tr><tr><td>Overtime 0.00</td><td>0.00</td><td class="fine">\u2192 overtime hours</td></tr><tr><td><b>Gross pay</b></td><td><b>321.36</b></td><td class="fine">\u2192 gross pay (use this)</td></tr><tr><td>Taxes, deductions</td><td>\u221248.20</td><td class="fine">not checked</td></tr><tr><td>Net pay</td><td>273.16</td><td class="fine">\u2192 take-home (optional)</td></tr></table></details></div>';
+  if (errs.length) h += '<div class="errsum" role="alert" tabindex="-1" id="errsum"><h2>Fix ' + (errs.length === 1 ? 'this' : 'these ' + errs.length) + ' first</h2><ul>' + errs.map(function (e) { return '<li><button type="button" class="jump" data-jump="'+esc(errTarget(e))+'">' + esc(e.msg) + '</button></li>'; }).join('') + '</ul></div>';
+  h += '<fieldset><legend>1 \u00b7 Your pay stub</legend><div class="grid2 grid4">' +
+    '<div><label for="f-ps">Pay period starts</label><input type="date" id="f-ps" data-f="period.start" value="' + esc(inp.period.start) + '"' + inv('period') + '></div>' +
+    '<div><label for="f-pe">Pay period ends</label><input type="date" id="f-pe" data-f="period.end" value="' + esc(inp.period.end) + '"' + inv('period') + '></div>' +
+    '<div><label for="f-rate">Hourly rate</label><input type="text" inputmode="decimal" id="f-rate" data-f="rate" placeholder="e.g. 16.48" value="' + esc(inp.rate) + '"' + inv('rate') + '></div>' +
+    '<div><label for="f-reg">Regular hours on stub</label><input type="text" inputmode="decimal" id="f-reg" data-f="stub.regHours" placeholder="e.g. 19.5" value="' + esc(st.regHours) + '"' + inv('stub.regHours') + '></div>' +
+    '<div><label for="f-gross">Gross pay on stub</label><input type="text" inputmode="decimal" id="f-gross" data-f="stub.gross" placeholder="e.g. 321.36" value="' + esc(st.gross) + '"' + inv('stub.gross') + '></div>' +
+    '<div><label for="f-ot">Overtime hours <small>if any</small></label><input type="text" inputmode="decimal" id="f-ot" data-f="stub.otHours" placeholder="0" value="' + esc(st.otHours) + '"' + inv('stub.otHours') + '></div>' +
+    '<div><label for="f-net">Take-home <small>optional</small></label><input type="text" inputmode="decimal" id="f-net" data-f="stub.net" value="' + esc(st.net) + '"' + inv('stub.net') + '></div>' +
+    '<div><label for="f-ww">Workweek starts</label><select id="f-ww" data-f="workweekStart"><option value=""' + (inp.workweekStart === '' ? ' selected' : '') + '>I don\u2019t know</option>' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(function (n, i) { return '<option value="' + i + '"' + (inp.workweekStart !== '' && +inp.workweekStart === i ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div></div>' +
+    '<p class="hint">Gross pay is before taxes; take-home is what reached your bank. Hours can be decimals (19.5) or hours and minutes (19:30). If you don\u2019t know your workweek, leave \u201cI don\u2019t know\u201d: Missing Minutes shows whether it changes the answer.</p>' +
+    fe('period') + fe('rate') + fe('stub.regHours') + fe('stub.gross') + fe('stub.otHours') + fe('stub.net') +
+    '<details style="margin-top:10px"' + (ef.rateChange || ef.payType ? ' open' : '') + '><summary>My rate changed during this period, or I\u2019m not paid hourly</summary><div class="grid2" style="margin-top:8px"><div><label for="f-rcd">New rate started on</label><input type="date" id="f-rcd" data-f="rateChange.date" value="' + esc(inp.rateChange ? inp.rateChange.date : '') + '"></div><div><label for="f-rcr">New hourly rate</label><input type="text" inputmode="decimal" id="f-rcr" data-f="rateChange.newRate" value="' + esc(inp.rateChange ? inp.rateChange.newRate : '') + '"></div>' +
+    '<div><label for="f-pt">How I\u2019m paid</label><select id="f-pt" data-f="payType"><option value="hourly">Hourly</option><option value="tipped"' + (inp.payType === 'tipped' ? ' selected' : '') + '>Hourly plus tips</option><option value="salary"' + (inp.payType === 'salary' ? ' selected' : '') + '>Salary</option><option value="piece"' + (inp.payType === 'piece' ? ' selected' : '') + '>Piece rate or commission</option></select></div></div>' + fe('rateChange') + '</details></fieldset>';
+  h += '<fieldset><legend>2 \u00b7 Your shifts</legend>';
+  var us = me.usual || {};
+  h += '<div class="usual"><p class="hint" style="margin:0 0 4px"><b>Usual shift</b> (filled in for each day you tap; change any day afterwards). Break: enter it only if you\u2019re sure you took it. Not sure, or no break? Leave it blank, and don\u2019t copy the timecard\u2019s deduction: you\u2019ll be asked about that day.</p><div class="grid2 grid4">' +
+    '<div><label for="u-in">Start</label><input type="time" id="u-in" data-u="in" value="' + esc(us.in || '') + '"></div><div><label for="u-out">End</label><input type="time" id="u-out" data-u="out" value="' + esc(us.out || '') + '"></div>' +
+    '<div><label for="u-brk">Break you\u2019re sure you took <small>min</small></label><input type="number" min="0" id="u-brk" data-u="breakMin" placeholder="blank if not sure" value="' + esc(us.breakMin != null && us.breakMin !== 0 ? us.breakMin : '') + '"></div></div></div>';
+  if (me.undoSnap) h += '<p class="notice" role="status">' + esc(me.undoText || 'Removed a shift.') + ' <button class="btn small" data-act="undo-remove">Undo</button></p>';
+  if (dates.length) h += '<p class="hint" style="margin:8px 0 4px">Tap every day you worked, in any order.</p><div class="chips" role="group" aria-label="Days in this pay period">' + dates.map(function (d) { var l = SP._internal.dayLabel(d).split(' '); return '<button type="button" class="chip" data-act="day" data-d="' + d + '" aria-pressed="' + (used[d] ? 'true' : 'false') + '">' + l[0] + '<small>' + l[1] + '</small></button>'; }).join('') + '</div>';
+  else h += '<p class="hint" style="margin:0 0 8px">Enter the pay period dates to pick days quickly, or add shifts one at a time.</p>';
+  h += '<div><label for="f-src">Where are your times from?</label><select id="f-src" data-f="recordSource">' + srcOpt(inp.recordSource) + '</select><p class="hint">Applies to new shifts. You can change it for any single day.</p></div><div style="margin-top:10px">';
+  inp.shifts.forEach(function (s, i) {
+    var l = s.date ? SP._internal.dayLabel(s.date) : 'New shift', f = 'shift:' + s.id, a = s.in && s.out && s.out < s.in;
+    h += '<div class="shift' + (ef[f] ? ' bad' : '') + '"><div class="shift-head"><b>' + esc(l) + '</b><span><button class="btn quiet small" data-act="repeat" data-i="' + i + '">Repeat next day</button><button class="btn quiet small" data-act="del" data-i="' + i + '" aria-label="Delete ' + esc(l) + ' shift">Delete</button></span></div><div class="grid">' +
+      '<div><label for="s-d-' + s.id + '">Date<span class="sr"> for ' + esc(l) + '</span></label><input type="date" id="s-d-' + s.id + '" data-s="' + i + '" data-p="date" value="' + esc(s.date) + '"></div>' +
+      '<div><label for="s-i-' + s.id + '">Start<span class="sr"> for ' + esc(l) + '</span></label><input type="time" id="s-i-' + s.id + '" data-s="' + i + '" data-p="in" value="' + esc(s.in) + '"></div>' +
+      '<div><label for="s-o-' + s.id + '">End<span class="sr"> for ' + esc(l) + '</span></label><input type="time" id="s-o-' + s.id + '" data-s="' + i + '" data-p="out" value="' + esc(s.out) + '"></div>' +
+      '<div><label for="s-b-' + s.id + '">Break you\u2019re sure you took <small>min</small><span class="sr"> for ' + esc(l) + '</span></label><input type="number" min="0" id="s-b-' + s.id + '" data-s="' + i + '" data-p="breakMin" placeholder="blank if not sure" value="' + esc(s.breakMin ? s.breakMin : '') + '"></div>' +
+      '<div><label for="s-s-' + s.id + '">Times from<span class="sr"> for ' + esc(l) + '</span></label><select id="s-s-' + s.id + '" data-s="' + i + '" data-p="source">' + srcOpt(s.source) + '</select></div></div>' +
+      (a ? '<p class="hint">Ends the next day (overnight).</p>' : '') + (ef[f] ? '<p class="err">' + esc(ef[f].join(' ')) + '</p>' : '') + '</div>';
+  });
+  h += '</div>' + fe('shifts') + '<button class="btn" id="add-shift" data-act="add">Add a shift</button></fieldset>';
+  if (warns.length) h += '<div class="notice" role="note"><b>Check before comparing:</b><ul style="margin:4px 0 0;padding-left:18px">' + warns.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+  h += '<div class="actions" style="margin-top:0"><button class="btn primary" data-act="investigate">Compare with my stub</button>' + (inp.shifts.length || inp.rate ? '<button class="btn quiet" data-act="clear">Clear everything</button>' : '') + '</div>' +
+    '<p class="fine">Use the rate printed on your stub. Missing Minutes doesn\u2019t assume a minimum wage or decide what the law requires.</p></div>';
+  return h;
+}
+function setPath(o, path, v) { var p = path.split('.'); for (var i = 0; i < p.length - 1; i++) { if (o[p[i]] == null || typeof o[p[i]] !== 'object') o[p[i]] = {}; o = o[p[i]]; } o[p[p.length - 1]] = v; }
+function fp(s) { return [s.date, s.in, s.out, s.breakMin, s.source].join('|'); }
+var LIST_KEYS = ['dailyPaid', 'deductions', 'breakLine', 'extraDay'];   // answers about the whole shift list
+function pruneOrder(listChanged) {
+  var me = S.me;
+  if (listChanged) LIST_KEYS.forEach(function (k) { delete me.ev[k]; });
+  // an entry that lost any of its keys is dropped whole, and its remaining keys go with it, so nothing counts without a Change button
+  me.order = me.order.filter(function (e) { var keep = e.keys.every(function (k) { return k in me.ev; }); if (!keep) e.keys.forEach(function (k) { delete me.ev[k]; }); return keep; });
+  var listed = {}; me.order.forEach(function (e) { e.keys.forEach(function (k) { listed[k] = 1; }); });
+  Object.keys(me.ev).forEach(function (k) { if (!listed[k]) delete me.ev[k]; });
+  me.sel = null;
+}
+function invalidateShift(s, oldS) {
+  var ev = S.me.ev, dropped = 0, dateChanged = oldS.date !== s.date;
+  Object.keys(ev).forEach(function (k) { var m = /^(\w+):(.+)$/.exec(k); if (!m || m[2] !== String(s.id)) return; if (!dateChanged && (m[1] === 'paid' || m[1] === 'ded')) return; delete ev[k]; dropped++; });
+  if (dateChanged && ev.dailyPaid) { delete ev.dailyPaid; dropped++; }
+  pruneOrder(dateChanged);
+  if (dropped) S.me.notice = 'Your answers about ' + (oldS.date ? SP._internal.dayLabel(oldS.date) : 'that shift') + ' were cleared because you changed it.';
+}
+function snapshot(text) { var me = S.me; me.undoSnap = JSON.stringify({ input: me.input, ev: me.ev, order: me.order, seq: me.seq }); me.undoText = text; }
+function onEntryInput(e) {
+  var t = e.target, me = S.me, inp = me.input;
+  if (t.dataset.u) { me.usual = me.usual || {}; me.usual[t.dataset.u] = t.value; return; }
+  if (me.undoSnap) { me.undoSnap = null; me.undoText = ''; }   // an undo must never silently revert edits made after the removal
+  if (t.dataset.f) {
+    var v = t.value; if (t.dataset.f === 'workweekStart') v = t.value === '' ? '' : +t.value;
+    setPath(inp, t.dataset.f, v);
+    if (inp.rateChange && !inp.rateChange.date && !inp.rateChange.newRate) delete inp.rateChange;
+    if (/^(rate|period|stub|rateChange|workweekStart|payType)/.test(t.dataset.f)) ['rateLines', 'extraDay'].forEach(function (k) { delete me.ev[k]; });
+    if (/^period/.test(t.dataset.f) && e.type === 'change') renderMain(t.id);
+  } else if (t.dataset.s != null) {
+    var s = inp.shifts[+t.dataset.s], old = {}; for (var k in s) old[k] = s[k];
+    s[t.dataset.p] = t.value;
+    if (fp(old) !== fp(s)) invalidateShift(s, old);
+  }
+}
+function newShift(date) {
+  var me = S.me, prev = me.input.shifts[me.input.shifts.length - 1], u = me.usual || {};
+  return { id: 's' + (++me.seq), date: date || '', in: u.in || (prev ? prev.in : '09:00'), out: u.out || (prev ? prev.out : '17:00'),
+           // a blank break in the usual shift means "not sure / none": never copy another day's break into it
+           breakMin: u.breakMin !== undefined && u.breakMin !== '' ? u.breakMin : (u.in || u.out ? 0 : (prev ? prev.breakMin : 0)), source: me.input.recordSource || 'memory' };
+}
+function sortShifts() { S.me.input.shifts.sort(function (a, b) { var x = a.date || '9', y = b.date || '9'; return x < y ? -1 : x > y ? 1 : (a.in < b.in ? -1 : a.in > b.in ? 1 : 0); }); }
+
+// ---------- main render ----------
+function renderMain(focusId) {
+  var main = $('#main'); renderNav();
+  if (mode === 'me' && S.me.step === 'entry') { var st0 = $('#status'); if (st0) st0.textContent = '';   // a result from before is no longer on screen
+    main.innerHTML = entryHTML(); if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus(); lastR = null; return null; }
+  var r = run(); r.ww = wwSensitivity(r); lastR = r;
+  if (r.invalid || r.unsupported) {
+    main.innerHTML = '<div class="stage"><div>' + alertsHTML(r) + '<section class="card result"><h2 id="rh" tabindex="-1">' + esc(headingFor(r)) + '</h2><p>' + esc(r.conclusion.text) + '</p>' + (r.errors || []).map(function (e) { return '<p class="err">' + esc(e.msg) + '</p>'; }).join('') + '<div class="actions"><button class="btn primary" data-act="edit">Edit entries</button></div></section></div></div>';
+    return r;
+  }
+  var o = r.observed, ex = mode === 'me' ? null : EX[mode], started = sess().order.length > 0;
+  var mins = -o.diffMin, headline;
+  if (Math.abs(o.diffMin) < 1 && (Math.abs(o.diffCents) <= 3 || r.conclusion.type === 'workweek')) headline = r.conclusion.type === 'workweek' ? 'Your hours match. Check when overtime starts.' : 'Your hours match the stub';
+  else if (mins > 0) headline = 'Where did <span class="mins">' + (mins <= 180 ? Math.round(mins) + ' minutes' : durL(mins)) + '</span> go?';
+  else if (Math.abs(o.diffMin) < 1) headline = 'Same hours, <span class="mins">' + M(Math.abs(o.diffCents)) + '</span> apart';
+  else headline = 'Paid <span class="mins">' + durL(-mins) + '</span> more than your record';
+  var gone = o.originalRecordedMin - o.paidMin, cc = r.conclusion, LL = r.ledger;
+  if (cc.type === 'supported' && cc.owedCents > 3 && LL && mins > 0) { var sdays = LL.days.filter(function (d) { return d.sup > 0; });
+    if (sdays.length && sdays.every(function (d) { return d.lines.every(function (l) { return l.part === 'break'; }); })) headline = 'The <span class="mins">' + (mins <= 180 ? Math.round(mins) + ' minutes' : durL(mins)) + '</span> were ' + countText(sdays.length).toLowerCase() + ' deducted break' + (sdays.length > 1 ? 's' : ''); }
+  if (o.corrected && Math.abs(o.diffMin) < 1 && gone > 0) headline = 'The <span class="mins">' + (gone <= 180 ? Math.round(gone) + ' minutes' : durL(gone)) + '</span> were scheduled, not worked';
+  if (cc.type === 'supported' && LL && cc.owedCents > 3 && mins > 0 && LL.days.some(function(d) { return d.expl > 0; })) {
+    var supportedMinutes = LL.days.reduce(function(n,d) { return n+d.sup; },0);
+    headline = '<span class="mins">' + durL(supportedMinutes) + '</span> worth checking with payroll';
+  }
+  if (o.corrected && Math.abs(o.diffMin) < 1 && gone > 0 && !r.ctx.shifts.filter(function(d){return d.corrected;}).every(function(d){return d.source === 'schedule';})) {
+    headline = 'The corrected times match the hours on the stub';
+  }
+  var kick = ex ? '<p class="kicker"><em>Fictional example ' + ex.letter + '</em> \u00b7 ' + (ex.key === 'a' ? 'shift notes' : 'posted schedule') + '</p>' : '<p class="kicker">Your paycheck \u00b7 stays on this device</p>';
+  var half = function (m) { return (m % 60 === 30 ? Math.floor(m / 60) + '\u00bd' : m % 60 === 0 ? String(m / 60) : durL(m)) + (m % 60 === 0 || m % 60 === 30 ? ' hours' : ''); };
+  var sub = ex ? (ex.key === 'a' ? 'Notes: ' + half(o.originalRecordedMin) + '. Stub: ' + half(o.paidMin) + ' at $16.48.' : 'Same stub. Schedule: ' + half(o.originalRecordedMin) + '. Stub: ' + half(o.paidMin) + '.')
+    : 'Your shifts add up to ' + durL(o.originalRecordedMin) + '. The stub paid ' + durL(o.paidMin) + '.';
+  var sw = ex ? '<button class="switch" data-act="switch" aria-label="Same paycheck, different week: open example ' + (ex.key === 'a' ? 'B' : 'A') + '"><span><b>Same paycheck, different week</b><small>' + (ex.key === 'a' ? 'Example B: the hours came from the schedule' : 'Example A: the breaks were deducted') + '</small></span><span aria-hidden="true">\u2192</span></button>' : '';
+  var left = kick + '<h1>' + headline + '</h1><p class="sub">' + esc(sub) + '</p>' + weekHTML(r) + (started ? '' : stubHTML(r)) + (sw ? '<div class="sw-wide">' + sw + '</div>' : '');
+  var startCard = !started && !r.ledger && r.next && r.next.key === 'dailyPaid';
+  var right = alertsHTML(r) + questionHTML(r) + (startCard ? '' : resultHTML(r)) + checksHTML(r) + (started || mode === 'me' ? messageHTML(r) + explHTML(r) : '') + (sw ? '<div class="sw-narrow">' + sw + '</div>' : '');
+  main.innerHTML = '<div class="stage"><div class="lead">' + left + '</div><div class="panel" id="panel">' + right + '</div><div class="stubwrap">' + (started ? stubHTML(r) : '') + '</div></div>';
+  return r;
+}
+function announce(r) {
+  if (!r || r.invalid) return; var c = r.conclusion, t = headingFor(r) + '. ';
+  if (c.type === 'workweek') t += M(r.workweek.firmCents) + ' supported under every start day. The rest depends on the start day.';
+  else if (noDaily(r)) t += 'No correction amount is supported yet.';
+  else if (c.supportedCents != null) t += M(c.supportedCents) + ' supported, ' + M(c.openCents) + ' still open.';
+  if (!document.getElementById('rh')) { var qh = document.querySelector('#panel h2, #panel h3'); if (qh) t = qh.textContent + '.'; }   // say what is on screen
+  $('#status').textContent = t;
+}
+function render(answered) {
+  var r = renderMain();
+  if (answered) { announce(r); var q = $('#qh') || $('#rh'); if (q) q.focus({ preventScroll: false }); }
+}
+
+// ---------- events ----------
+document.addEventListener('click', function (e) {
+  var jump = e.target.closest('[data-jump]');
+  if (jump) { var field = document.getElementById(jump.dataset.jump); if (field) { field.focus(); field.scrollIntoView({block:'center'}); } return; }
+  var b = e.target.closest('[data-act],.row'); if (!b) return;
+  if (b.classList.contains('row')) { var k = +b.dataset.k, s = sess(), sid = b.dataset.id; s.sel = s.sel === sid ? null : sid; renderMain(); var q = $('#qh'); if (q && s.sel != null) q.focus(); else { var rb = document.querySelector('.row[data-k="' + k + '"]'); if (rb) rb.focus(); } return; }
+  var act = b.dataset.act, r = lastR, ex = EX[mode];
+  if (act === 'compare') { var m = {}; r.ctx.shifts.forEach(function (s) { m['paid:' + s.id] = String(ex.timecard[s.id][0]); m['ded:' + s.id] = String(ex.timecard[s.id][1]); }); answer(m, 'Compared the daily timecard'); }
+  else if (act === 'ans') answer((function () { var o = {}; o[b.dataset.k] = b.dataset.v; return o; })(), b.dataset.l);
+  else if (act === 'notes-all') { var mm = {}, names = []; r.ledger.days.forEach(function (d) { if (d.needs.some(function (n) { return /^took:/.test(n); }) && ex.notes[d.id]) { mm['took:' + d.id] = 'worked'; names.push(d.label.split(' ')[0]); } }); answer(mm, names.join(', ') + ': worked through the break (shift notes)'); }
+  else if (act === 'shot') { var sh = ex && ex.shots && ex.shots[b.dataset.id], o2 = {}; if (!sh) return; o2['proof:' + b.dataset.id] = { start: { kind: 'exact', t: sh[0] }, end: { kind: 'exact', t: sh[1] } }; answer(o2, dayOf(shiftOfKey(r, 'x:' + b.dataset.id).label) + ': clock screenshot shows ' + t12(sh[0]) + '\u2013' + t12(sh[1])); }
+  else if (act === 'shots-all') { var o3 = {}, nm = []; r.ledger.days.forEach(function (d) { var x = ex.shots[d.id]; if (x && d.needs.some(function (n) { return /^myEvidence:|^correctedTimes:/.test(n); })) { o3['proof:' + d.id] = { start: { kind: 'exact', t: x[0] }, end: { kind: 'exact', t: x[1] } }; nm.push(d.label.split(' ')[0] + ' out ' + t12(x[1])); } }); answer(o3, 'Clock screenshots: ' + nm.join(', ')); }
+  else if (act === 'proof-submit') {
+    var id = b.dataset.id, p = { start: { kind: $('#pk-s-' + id).value, t: $('#pt-s-' + id).value }, end: { kind: $('#pk-e-' + id).value, t: $('#pt-e-' + id).value } }, er = $('#pe-' + id);
+    if (!p.start.kind || !p.end.kind) { er.hidden = false; er.textContent = 'Choose what your proof shows for the start and the end. Pick \u201cnot shown\u201d if it doesn\u2019t say.'; return; }
+    if ((p.start.kind !== 'unknown' && !p.start.t) || (p.end.kind !== 'unknown' && !p.end.t)) { er.hidden = false; er.textContent = 'Enter a time, or choose \u201cnot shown\u201d.'; return; }
+    var shp = shiftOfKey(r, 'x:' + id), tm = function (t) { var q2 = t.split(':'); return +q2[0] * 60 + +q2[1]; }, st0 = p.start.kind !== 'unknown' ? tm(p.start.t) : shp.inMin % 1440;
+    if (p.end.kind !== 'unknown' && tm(p.end.t) < st0 && st0 - tm(p.end.t) < 120) { er.hidden = false; er.textContent = 'The end time is before the start time. Check AM and PM.'; return; }
+    if (p.start.kind === 'unknown' && p.end.kind === 'unknown') { er.hidden = false; er.textContent = 'Choose what your proof shows, or use \u201cI don\u2019t have anything\u201d.'; return; }
+    var o4 = {}; o4['proof:' + id] = p; answer(o4, dayOf(shiftOfKey(r, 'x:' + id).label) + ': proof shows ' + proofText(p));
+  }
+  else if (act === 'paid-submit' || act === 'ded-submit') {
+    var o5 = {}, bad = false, any = false;
+    r.ctx.shifts.forEach(function (s) {
+      var pe = $('#pd-' + s.id), de = $('#dd-' + s.id);
+      if (pe) { var v = parseHours(pe.value); if (v !== null) { if (isNaN(v) || v < 0 || v > 24) { bad = true; pe.setAttribute('aria-invalid', 'true'); } else { o5['paid:' + s.id] = String(Math.round(v * 100) / 100); any = true; } } }
+      if (de && de.validity && de.validity.badInput) { bad = true; de.setAttribute('aria-invalid', 'true'); }
+      else if (de && de.value !== '') { var dv = +de.value; if (!isFinite(dv) || dv < 0) { bad = true; de.setAttribute('aria-invalid', 'true'); } else o5['ded:' + s.id] = String(dv); }
+    });
+    var pe2 = $('#pd-err'); if (bad) { if (pe2) { pe2.hidden = false; pe2.textContent = 'Use hours like 4:30 or 4.5, and minutes like 30.'; } return; }
+    if (act === 'paid-submit' && !any) { if (pe2) { pe2.hidden = false; pe2.textContent = 'Enter the paid hours for at least one day, or choose \u201cI can\u2019t see daily hours\u201d.'; } return; }
+    if (act === 'ded-submit' && !Object.keys(o5).length) o5.deductions = 'unavailable';
+    answer(o5, act === 'paid-submit' ? 'Compared the daily timecard' : 'Entered break deductions');
+  }
+  else if (act === 'rate-submit') {
+    var rv = $('#rl').value, amts = (rv.match(/\d+(?:[.,]\d{1,2})?/g) || []).map(function (x) { return Math.round(parseFloat(x.replace(',', '.')) * 100); }).filter(function (c2) { return c2 > 0 && c2 < 100000; });
+    var rerr = $('#rl-err');
+    if (!amts.length) { rerr.hidden = false; rerr.textContent = 'Enter the rate as it appears, like 16.48, or two rates like 16.00 + 16.48.'; $('#rl').setAttribute('aria-invalid', 'true'); return; }
+    amts = amts.filter(function (c2, i) { return amts.indexOf(c2) === i; }).sort(function (x, y) { return x - y; });
+    var read = amts.map(function (c2) { return M(c2); }).join(' + '); answer({ rateLines: read }, 'Stub rate: read as ' + read);
+  }
+  else if (act === 'undo') undo(+b.dataset.i);
+  else if (act === 'switch') { location.hash = mode === 'a' ? '#b' : '#a'; }
+  else if (act === 'copy') {
+    var ta = $('#msg'), note = $('#copied'), dft = draftFor(); if (dft.stale) { $('#msgbox').open = true; note.textContent = 'Choose a version of the message first.'; return; } dft.text = ta.value;
+    var fallback = function () { ta.focus(); ta.select(); note.textContent = 'Copy didn\u2019t work here. The message is selected: press Ctrl+C or \u2318C.'; };
+    var settled = false, done = function (f) { return function () { if (!settled) { settled = true; f(); } }; };
+    var okMsg = function () { settled = true; note.textContent = 'Copied. Paste it into an email or your pay portal.'; }, win = okMsg, lose = done(fallback);   // success always wins, even after the timeout
+    setTimeout(lose, 1500);   // a clipboard request that never answers must not leave the button silent
+    try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(win, lose); else lose(); } catch (err) { lose(); }
+  }
+  else if (act === 'print') { var dp = drafts[mode]; if (dp && dp.stale && !window.confirm('Your message may describe old answers. Print anyway?')) return;
+    // a textarea prints only its visible box: print the full text the worker sees instead
+    var ta2 = $('#msg'), pm = $('#print-msg'); if (pm) pm.parentNode.removeChild(pm); var mb = $('#msgbox'); if (mb && mb.tagName === 'DETAILS') mb.open = true; if (ta2) { pm = document.createElement('pre'); pm.id = 'print-msg'; pm.textContent = ta2.value; ta2.parentNode.insertBefore(pm, ta2.nextSibling); }
+    window.print(); }
+  else if (act === 'undo-remove') { if (!S.me.undoSnap) return; var sn = JSON.parse(S.me.undoSnap); S.me.input = sn.input; S.me.ev = sn.ev; S.me.order = sn.order; S.me.seq = sn.seq; S.me.undoSnap = null; S.me.notice = 'Restored.'; renderMain(); }
+  else if (act === 'fill-days') {
+    var fs = $('#fill-status'); if (!lastR || !$('#pd-all') || !fs) return;
+    var fa = $('#pd-all').value.trim(), fd = $('#dd-all').value.trim(), nf = 0;
+    if (!fa && fd === '') { fs.textContent = 'Enter paid hours or a break amount first.'; $('#pd-all').focus(); return; }
+    if (fa && (parseHours(fa) === null || isNaN(parseHours(fa)) || parseHours(fa) > 24)) { fs.textContent = 'Use hours like 5.5 or 5:30.'; $('#pd-all').focus(); return; }
+    if (fd !== '' && !/^\d{1,3}$/.test(fd)) { fs.textContent = 'Enter the break as whole minutes, like 30.'; $('#dd-all').focus(); return; }
+    lastR.ctx.shifts.forEach(function (s2, k2) { var sid = s2.id != null ? s2.id : k2, a1 = $('#pd-' + sid), a2 = $('#dd-' + sid), hit = false; if (fa && a1 && !a1.value) { a1.value = fa; hit = true; } if (fd !== '' && a2 && a2.value === '') { a2.value = fd; hit = true; } if (hit) nf++; });
+    fs.textContent = nf ? 'Filled ' + nf + ' day' + (nf > 1 ? 's' : '') + '. Days you had already typed were left alone. Change any day that differs, then Compare.' : 'Every day already has a value.';
+  }
+  else if (act === 'bulk-set') { $$('input[type=radio][data-bulk]').forEach(function (x) { if (x.value === b.dataset.v) x.checked = true; }); var bs = $('#bulk-status'); if (bs) bs.textContent = 'All set to \u201cworked through\u201d. Review each day before saving.'; }
+  else if (act === 'bulk-save') {
+    var bm = {}, nm2 = [], TL = { worked: 'worked through', took: 'took the break', unsure: 'not sure' };
+    $$('input[type=radio][data-bulk]:checked').forEach(function (x) { bm['took:' + x.dataset.bulk] = x.value; nm2.push(x.dataset.day + ' ' + TL[x.value]); });
+    if (!nm2.length) { var bst = $('#bulk-status'); if (bst) bst.textContent = 'Choose an answer for at least one day.'; return; }
+    answer(bm, 'Breaks: ' + nm2.join(', '));
+  }
+  else if (act === 'draft-fresh') { var df = draftFor(); df.text = df.base = df.fresh; df.edited = df.stale = false; renderMain(); var mm = $('#msg'); if (mm) mm.focus(); }
+  else if (act === 'draft-keep') { var dk = draftFor(); dk.base = dk.fresh; dk.stale = false; renderMain(); var mk = $('#msg'); if (mk) mk.focus(); }
+  else if (act === 'edit') { S.me.step = 'entry'; if (location.hash !== '#me') location.hash = '#me'; else renderMain(); }
+  else if (act === 'add') { S.me.input.shifts.push(newShift('')); pruneOrder(true); S.me.notice = ''; renderMain('s-d-' + S.me.input.shifts[S.me.input.shifts.length - 1].id); }
+  else if (act === 'day') { var dd = b.dataset.d, sh2 = S.me.input.shifts, ix = sh2.map(function (s) { return s.date; }).indexOf(dd); if (ix >= 0) { snapshot('Removed the ' + SP._internal.dayLabel(dd) + ' shift.'); var gone = sh2.splice(ix, 1)[0]; Object.keys(S.me.ev).forEach(function (k2) { if (k2.split(':')[1] === String(gone.id)) delete S.me.ev[k2]; }); pruneOrder(true); S.me.notice = ''; } else { sh2.push(newShift(dd)); sortShifts(); pruneOrder(true); S.me.notice = ''; S.me.undoSnap = null; } renderMain(); var c = document.querySelector('.chip[data-d="' + dd + '"]'); if (c) c.focus(); }
+  else if (act === 'repeat') { var i = +b.dataset.i, src = S.me.input.shifts[i], nd = src.date ? new Date(src.date + 'T12:00:00Z') : null; var cp = newShift(nd ? new Date(+nd + 864e5).toISOString().slice(0, 10) : ''); cp.in = src.in; cp.out = src.out; cp.breakMin = src.breakMin; cp.source = src.source; S.me.input.shifts.splice(i + 1, 0, cp); sortShifts(); pruneOrder(true); renderMain('s-i-' + cp.id); }
+  else if (act === 'del') { snapshot('Deleted a shift.'); var gone2 = S.me.input.shifts.splice(+b.dataset.i, 1)[0]; Object.keys(S.me.ev).forEach(function (k3) { if (k3.split(':')[1] === String(gone2.id)) delete S.me.ev[k3]; }); pruneOrder(true); S.me.notice = 'Deleted the ' + (gone2.date ? SP._internal.dayLabel(gone2.date) : 'new') + ' shift.'; renderMain(); }
+  else if (act === 'clear') { if (window.confirm('Clear your stub, shifts and answers?')) { drafts.me = null; S.me = { input: blankInput(), ev: {}, order: [], sel: null, step: 'entry', notice: 'Cleared.', seq: 0, showErrors: false }; renderMain(); } }
+  else if (act === 'investigate') { var v2 = SP.investigate(S.me.input, {}); if (v2.invalid) { S.me.showErrors = true; renderMain(); var es = $('#errsum'); if (es) es.focus(); return; } S.me.step = 'investigate'; S.me.showErrors = false; S.me.notice = ''; renderMain(); var hh = $('h1'); if (hh) { hh.setAttribute('tabindex', '-1'); hh.focus(); } announce(lastR); }
+});
+document.addEventListener('change', function (e) { if (e.target.id === 'ww-inline' && e.target.value !== '') { S.me.input.workweekStart = +e.target.value; ['rateLines', 'extraDay'].forEach(function (k) { delete S.me.ev[k]; }); render(true); } });
+document.addEventListener('input', function (e) { if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true' && !(mode === 'me' && S.me.step === 'entry')) e.target.removeAttribute('aria-invalid'); if (e.target.id === 'msg') { var dd = draftFor(); dd.text = e.target.value; dd.edited = dd.text !== dd.base; return; } if (mode === 'me' && S.me.step === 'entry') onEntryInput(e); });
+document.addEventListener('focusout', function (e) {
+  var t = e.target; if (!(mode === 'me' && S.me.step === 'entry' && t.dataset && t.dataset.s != null && /^(date|in|out)$/.test(t.dataset.p))) return;
+  var next = e.relatedTarget && e.relatedTarget.id; if (t.dataset.p === 'date') sortShifts();
+  setTimeout(function () { renderMain(next && document.getElementById(next) ? next : null); }, 0);
+});
+document.addEventListener('change', function (e) { if (mode === 'me' && S.me.step === 'entry' && e.target.id !== 'msg') onEntryInput(e); });
+window.addEventListener('beforeunload', function (e) { if (S.me.input.shifts.length || S.me.input.rate) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- routes: deep links replay the same actions a visitor would click ----------
+var replayBackup = null;
+function route() {
+  var h = (location.hash || '#a').slice(1).split('/'), m = h[0] === 'b' ? 'b' : h[0] === 'me' ? 'me' : 'a';
+  if (replayBackup) { S[replayBackup.key] = replayBackup.session; replayBackup = null; }
+  mode = m;
+  if (m !== 'me' && h.length > 1) {
+    replayBackup = {key:m,session:S[m]};
+    S[m]={ev:{},order:[],sel:null};
+    resetSess(); renderMain();
+    h.slice(1).forEach(function (step) {
+      var b = document.createElement('button');
+      if (step === 'compare') b.dataset.act = 'compare';
+      else if (step === 'all') b.dataset.act = m === 'a' ? 'notes-all' : 'shots-all';
+      else if (/^(mon|wed|fri)$/.test(step)) { if (m === 'a') { b.dataset.act = 'ans'; b.dataset.k = 'took:' + step; b.dataset.v = 'worked'; b.dataset.l = dayOf(step.charAt(0).toUpperCase() + step.slice(1)) + ': worked through the break'; } else { b.dataset.act = 'shot'; b.dataset.id = step; } }
+      else if (/^took-(mon|wed|fri)$/.test(step)) { var dn = step.slice(5); b.dataset.act = 'ans'; b.dataset.k = 'took:' + dn; b.dataset.v = 'took'; b.dataset.l = dayOf(dn.charAt(0).toUpperCase() + dn.slice(1)) + ': took the break'; }
+      else return;
+      document.body.appendChild(b); b.click(); b.remove();
+    });
+  }
+  renderMain(); window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+route();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Missing Minutes UI flows</title></head>
+<body><pre id="out">running</pre><iframe id="f" src="../../index.html#a" width="390" height="844"></iframe>
+<script>
+// Drives the real page through the same controls a visitor uses (clicks, typing, hash changes) and asserts what is rendered.
+// Run: Chrome --headless --allow-file-access-from-files --dump-dom file://.../tests/ui/flows.html  (results appear in #out)
+var F = document.getElementById('f'), W, D, log = [], pass = 0, fail = 0, errors = [];
+function ok(c, name, extra) { if (c) pass++; else fail++; log.push((c ? 'PASS ' : 'FAIL ') + name + (c ? '' : ' | ' + (extra || ''))); }
+function $(s) { return D.querySelector(s); } function $$(s) { return Array.prototype.slice.call(D.querySelectorAll(s)); }
+function txt(s) { var e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+function click(sel) { var e = typeof sel === 'string' ? $(sel) : sel; if (!e) throw Error('missing ' + sel); e.click(); }
+function lastBtn(sel, t) { var a = $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; }); return a[a.length - 1]; }
+function byText(sel, t) { return $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; })[0]; }
+function setv(sel, v) { var e = $(sel); if (!e) throw Error('missing ' + sel); e.value = v; e.dispatchEvent(new W.Event('input', { bubbles: true })); e.dispatchEvent(new W.Event('change', { bubbles: true })); e.dispatchEvent(new W.FocusEvent('focusout', { bubbles: true })); }
+function hash(h) { W.location.hash = h; W.dispatchEvent(new W.HashChangeEvent('hashchange')); }
+var steps=[
+function(){hash('#a/compare/took-mon/all');log.push('Mixed '+txt('h1')+' '+txt('.nums')+' '+txt('#rh'));ok(/1 h worth checking/.test(txt('h1')) && /16.48/.test(txt('.n-sup')), 'Mixed dates support only 60 minutes',txt('h1'));hash('#a');ok(!!byText('button','Compare timecard'),'bare example after replay');hash('#me');click(byText('button','Compare with my stub'));click(byText('button','Enter your hourly rate'));ok(D.activeElement.id==='f-rate','error summary jumps to rate');},
+function(){setv('#f-ps','2027-01-10');setv('#f-pe','2027-01-23');setv('#f-rate','20');setv('#f-reg','44');setv('#f-gross','880');
+[1,2,3,4,8,9,10,11].forEach(function(n){click($$('.chip')[n]);});},
+function(){for(let i=1;i<=8;i++){setv('#s-i-s'+i,'09:00');setv('#s-o-s'+i,'15:00');setv('#s-s-s'+i,'clock');}click(byText('button','Compare with my stub'));},
+function(){for(let i=1;i<=8;i++){setv('#pd-s'+i,'5.5');setv('#dd-s'+i,'30');}click(byText('button','Compare'));ok(/8 deducted/.test(txt('#rh')), '8 breaks to check',txt('#rh'));},
+function(){W.onerror=function(m){ok(false,'Exception',m);return true};for(let i=1;i<=8;i++){if(!byText('button','I worked through it')){ok(false,'Manual selection '+i);click($$('.row')[i-1]);}click(byText('button','I worked through it'));}ok(/80.00/.test(txt('.n-sup')) && /0.00/.test(txt('.n-open')) && /8 deductions/.test(txt('#rh')), 'all eight give $80',txt('h1')+' '+txt('.nums')+' '+txt('#rh'));}
+];
+F.onload = function () {
+  W = F.contentWindow; D = W.document; var i = 0;
+  (function next() { if (i >= steps.length) { document.getElementById('out').textContent = 'RESULT ' + pass + ' passed, ' + fail + ' failed\n' + log.join('\n'); return; }
+    try { steps[i](); } catch (e) { fail++; log.push('FAIL step ' + i + ' threw: ' + e.message); } i++; setTimeout(next, i === 7 ? 1700 : 60); })();
+};
+</script></body></html>

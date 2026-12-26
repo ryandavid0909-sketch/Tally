@@ -1,0 +1,90 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Missing Minutes UI flows</title></head>
+<body><pre id="out">running</pre><iframe id="f" src="../../index.html#a" width="390" height="844"></iframe>
+<script>
+// Drives the real page through the same controls a visitor uses (clicks, typing, hash changes) and asserts what is rendered.
+// Run: Chrome --headless --allow-file-access-from-files --dump-dom file://.../tests/ui/flows.html  (results appear in #out)
+var F = document.getElementById('f'), W, D, log = [], pass = 0, fail = 0, errors = [];
+function ok(c, name, extra) { if (c) pass++; else fail++; log.push((c ? 'PASS ' : 'FAIL ') + name + (c ? '' : ' | ' + (extra || ''))); }
+function $(s) { return D.querySelector(s); } function $$(s) { return Array.prototype.slice.call(D.querySelectorAll(s)); }
+function txt(s) { var e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+function click(sel) { var e = typeof sel === 'string' ? $(sel) : sel; if (!e) throw Error('missing ' + sel); e.click(); }
+function lastBtn(sel, t) { var a = $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; }); return a[a.length - 1]; }
+function byText(sel, t) { return $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; })[0]; }
+function setv(sel, v) { var e = $(sel); if (!e) throw Error('missing ' + sel); e.value = v; e.dispatchEvent(new W.Event('input', { bubbles: true })); e.dispatchEvent(new W.Event('change', { bubbles: true })); e.dispatchEvent(new W.FocusEvent('focusout', { bubbles: true })); }
+function hash(h) { W.location.hash = h; W.dispatchEvent(new W.HashChangeEvent('hashchange')); }
+var steps = [
+  function () { W.onerror = function (m) { errors.push(String(m)); }; W.confirm = function () { return true; };
+    ok(/Where did 90 minutes go/.test(txt('h1')), 'A opens on the question headline', txt('h1'));
+    ok($$('.fig small').filter(function (e) { return e.textContent === 'paid: ?'; }).length === 4, 'A: paid-by-day unknown before compare');
+    ok(D.body.textContent.indexOf('$8.24') < 0, 'A: no per-day dollars before evidence');
+    ok((D.body.textContent.match(/\$24\.72/g) || []).length === 1, '$24.72 shown exactly once at first', (D.body.textContent.match(/\$24\.72/g) || []).length);
+    ok(!!byText('button', 'Compare timecard'), 'Compare timecard is the action'); },
+  function () { click(byText('button', 'Compare timecard'));
+    ok($$('.seg.open').length === 3, 'compare reveals three open 30-minute segments', $$('.seg').length);
+    ok(/matches/.test(txt('.rows li:nth-child(4)')), 'Saturday matches');
+    ok(/Monday/.test(txt('#qh').concat(txt('.q .eyebrow'))), 'next question is about Monday', txt('.q')); 
+    ok(D.activeElement && D.activeElement.id === 'qh', 'focus moves to the new question'); },
+  function () { click(byText('button', 'I worked through it'));
+    ok(/Supported so far: \$8\.24/.test(txt('#rh')), 'Monday alone supports $8.24 (partial)', txt('#rh'));
+    ok(/\$16\.48/.test(txt('.n-open')), '$16.48 stays open', txt('.nums'));
+    ok($$('.seg.sup').length === 1 && $$('.seg.open').length === 2, 'Monday segment solid, two still hatched');
+    ok(/supported/.test(W.document.getElementById('status').textContent), 'status region announces the change', W.document.getElementById('status').textContent); },
+  function () { click(byText('.checks button', 'Change')); click(byText('.checks button', 'Change'));
+    ok($$('.seg').length === 0 && txt('h1').indexOf('90 minutes') >= 0, 'undo both checks returns to the start'); },
+  function () { click(byText('button', 'Compare timecard')); click(byText('button', 'I took the break'));
+    ok($$('.seg.expl').length === 1, 'taking the break explains Monday', $$('.seg.expl').length);
+    ok(/Two|2/.test(txt('#rh')) || /still open|to check/.test(txt('#rh')), 'heading reflects two open days', txt('#rh')); },
+  function () { click(lastBtn('.checks button', 'Change')); click(byText('button', 'Use the notes'));
+    ok(/Three deductions worth asking about/.test(txt('#rh')), 'all three: three deductions worth asking about', txt('#rh'));
+    ok(/were three deducted breaks/.test(txt('h1')), 'headline answers the question', txt('h1'));
+    var m = $('#msg'); ok(m && /Mon(, Jan 11| 1\/11)/.test(m.value) && /worked through/.test(m.value) && !/owe|illegal|stole/i.test(m.value), 'payroll message names days, neutral', m && m.value.slice(0, 120)); },
+  function () { var m = $('#msg'); m.value = m.value + '\nEDITED'; m.dispatchEvent(new W.Event('input', { bubbles: true })); click(byText('button', 'Copy message'));
+    ok($('#msg').value.indexOf('EDITED') >= 0, 'edits survive the copy'); },
+  function () { ok(/Copied|selected/.test(txt('#copied')), 'copy gives feedback or falls back to selection', txt('#copied')); },
+  function () { hash('#b');
+    ok(/Example B/i.test(txt('.kicker')) && $$('.seg').length === 0, 'B starts fresh with the same gap', txt('.kicker'));
+    click(byText('button', 'Compare timecard'));
+    ok($$('.seg.open').length === 3, 'B: same three segments'); ok(/left on Monday/.test(txt('#qh')), 'B asks for proof of Monday', txt('#qh'));
+    click(byText('button', 'Use this screenshot'));
+    ok(/matches/.test(txt('.rows li:nth-child(1)')) && $$('.ghost').length === 1, 'Monday corrected: concern disappears, original shown dashed'); },
+  function () { click(byText('button', 'Use all'));
+    ok(/scheduled, not worked/.test(txt('h1')) && /Nothing to ask/.test(txt('#rh')), 'B: hours match after corrections', txt('h1') + ' / ' + txt('#rh')); },
+  function () { hash('#a'); ok(/three deducted breaks/.test(txt('h1')), 'switching back keeps A state', txt('h1')); },
+  function () { hash('#me'); ok(!!$('#f-ps') && /missing minutes go/i.test(txt('h1')), 'personal workspace opens clean');
+    click(byText('button', 'Compare with my stub')); ok(!!$('#errsum'), 'empty form shows an error summary'); ok(D.activeElement && D.activeElement.id === 'errsum', 'focus moves to the error summary'); },
+  function () { setv('#f-ps', '2027-02-07'); setv('#f-pe', '2027-02-13'); setv('#f-rate', '17.25'); setv('#f-reg', '12'); setv('#f-gross', '207.00');
+    ok($$('.chip').length === 7, 'period gives seven day chips'); click($$('.chip')[1]); click(byText('button', 'Repeat next day'));
+    ok($$('.shift').length === 2, 'tap a day + repeat makes two shifts'); setv('#s-i-s1', '16:00'); setv('#s-o-s1', '16:00');
+    click(byText('button', 'Compare with my stub')); ok(/same time/.test(txt('#errsum')), 'equal start and end is caught', txt('#errsum')); },
+  function () { setv('#s-o-s1', '22:00'); setv('#s-i-s2', '16:00'); setv('#s-o-s2', '22:30'); setv('#s-s-s2', 'clock'); setv('#s-s-s1', 'clock');
+    click(byText('button', 'Compare with my stub')); ok(/Where did 30 minutes go/.test(txt('h1')), 'personal: 12.5 h recorded vs 12 paid', txt('h1') + ' | ' + txt('main').slice(0, 200));
+    ok(!!$('#pd-s1'), 'asks for paid hours per day'); },
+  function () { setv('#pd-s1', '6'); setv('#pd-s2', '6:00'); setv('#dd-s2', '30'); click(byText('button', 'Compare'));
+    ok(/Mon|Tue/.test(txt('.q .eyebrow')) && /break/.test(txt('#qh')), 'a deducted break leads to a per-day break question', txt('.q')); click(byText('button', 'I worked through it'));
+    ok(/worth asking about|\$8\.63/.test(txt('#rh')), 'clock times + worked through: supported', txt('#rh') + ' ' + txt('.nums')); },
+  function () { click(byText('button', 'Edit entries')); setv('#s-o-s2', '22:15'); },
+  function () {
+    ok(/cleared because you changed it/.test(txt('.notice')), 'editing a shift clears its stale answers', txt('.notice'));
+    click(byText('button', 'Compare with my stub')); ok(!/worth asking about/.test(txt('#rh')), 'stale break answer no longer counts', txt('#rh')); },
+  function () { click(byText('button', 'Edit entries')); click(byText('button', 'Add a shift')); var sh = $$('.shift'); var last = sh[sh.length - 1].querySelector('input[type=date]');
+    last.value = '2027-03-01'; last.dispatchEvent(new W.Event('input', { bubbles: true })); last.dispatchEvent(new W.Event('change', { bubbles: true })); last.dispatchEvent(new W.FocusEvent('focusout', { bubbles: true })); },
+  function () {
+    ok(/outside this pay period/.test(txt('.notice')), 'a shift outside the period is flagged before comparing', txt('.notice'));
+    var dl = $$('.shift .btn').filter(function (b) { return b.textContent === 'Delete'; }); click(dl[dl.length - 1]); },
+  function () { setv('#s-o-s1', '21:00'); setv('#s-i-s1', '22:00'); },
+  function () { ok(/longer than 16 hours/.test($$('.notice').map(function (e) { return e.textContent; }).join(' ')), 'a 23-hour overnight typo is flagged', txt('.notice')); setv('#s-i-s1', '16:00'); setv('#s-o-s1', '22:00'); },
+  function () { click(byText('button', 'Compare with my stub')); click(byText('.checks button', 'Change')); setv('#pd-s1', '4:75'); click(byText('button', 'Compare'));
+    ok(!$('#pd-err').hidden && /4:30/.test(txt('#pd-err')), '4:75 is rejected, not read as 5.25 h', txt('#pd-err')); },
+  function () { hash('#a'); hash('#me'); ok($$('.shift').length === 2 || /Where did/.test(txt('h1')), 'personal data survives visiting the example');
+    var bad = $$('button,a,input,select,textarea').filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && (r.right > W.innerWidth + 1); });
+    ok(bad.length === 0, 'no control overflows the 390px viewport', bad.map(function (e) { return e.textContent || e.id; }).join(','));
+    var res = W.performance.getEntriesByType('resource').map(function (e) { return e.name; }).filter(function (n) { return !/^file:|^data:/.test(n) && n !== new URL('engine.js',W.location.href).href; });
+    ok(res.length === 0, 'no resources beyond local engine and embedded assets', res.join(','));
+    ok(errors.length === 0, 'no script errors', errors.join(' | ')); }
+];
+F.onload = function () {
+  W = F.contentWindow; D = W.document; var i = 0;
+  (function next() { if (i >= steps.length) { document.getElementById('out').textContent = 'RESULT ' + pass + ' passed, ' + fail + ' failed\n' + log.join('\n'); return; }
+    try { steps[i](); } catch (e) { fail++; log.push('FAIL step ' + i + ' threw: ' + e.message); } i++; setTimeout(next, i === 7 ? 1700 : 60); })();
+};
+</script></body></html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Missing Minutes works · Missing Minutes</title>
+<style>
+:root{--paper:#F4EFE6;--paper-2:#EBE4D6;--ink:#1B1A17;--ink-2:#5A554C;--rule:#CFC6B5;--petrol:#0E4A58;--amber:#B86E0B;--amber-wash:#F3DDB6}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--petrol)} :focus-visible{outline:3px solid var(--petrol);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--rule)}
+header a{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font:600 19px/1 ui-serif,"New York","Iowan Old Style",Charter,Georgia,serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 56px}
+h1{font:600 clamp(30px,6vw,44px)/1.1 ui-serif,"New York","Iowan Old Style",Charter,Georgia,serif;letter-spacing:-.02em;margin:0 0 12px}
+h2{font:600 24px/1.2 ui-serif,"New York","Iowan Old Style",Charter,Georgia,serif;margin:32px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.k{display:inline-block;width:18px;height:10px;margin-right:6px;vertical-align:0}
+.k-open{border:1.5px solid var(--amber);background:repeating-linear-gradient(135deg,var(--amber) 0 2px,transparent 2px 5px),var(--amber-wash)}
+.k-sup{background:var(--amber)} .k-ex{border-left:2px solid var(--ink);width:2px}
+.lead{font-size:19px;color:var(--ink-2)}
+.box{background:var(--paper-2);padding:12px 16px;border-radius:4px}
+</style>
+</head>
+<body>
+<header><a href="index.html"><svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true"><rect x="0" y="5" width="21" height="10" fill="#1B1A17"/><rect x="23.5" y="5" width="9" height="10" fill="#F3DDB6" stroke="#B86E0B" stroke-width="1.5"/><path d="M24 15 L29 5 M27.5 15 L32 6" stroke="#B86E0B" stroke-width="1.5"/></svg>Missing Minutes</a></header>
+<main>
+<h1>How Missing Minutes works, and where it stops</h1>
+<p class="lead">Missing Minutes compares your shift record with a pay stub, checks a set of common explanations and asks what you can verify. You can leave a question open.</p>
+
+<h2>What each color means</h2>
+<table>
+<tr><th>On the week</th><th>Meaning</th></tr>
+<tr><td><span class="k k-open"></span>Hatched</td><td>Missing, not settled. The stub paid less than your record for this day, and nothing yet says why.</td></tr>
+<tr><td><span class="k k-sup"></span>Solid amber</td><td>Missing, supported. The evidence you gave says this time was worked and not paid. Its dollar value is shown beside the day.</td></tr>
+<tr><td><span class="k k-ex"></span>Thin line</td><td>Explained. For example, you took the break the timecard deducted.</td></tr>
+<tr><td>Dashed outline</td><td>Your original entry, after proof corrected it (for example, a clock screenshot shows you left earlier than the schedule said).</td></tr>
+</table>
+
+<h2>How it decides</h2>
+<ol>
+<li><b>Observed.</b> Your record and the stub are compared at your stub's rate. The engine works in whole cents and whole minutes, figures overtime per workweek, and never averages weeks. An overnight shift that runs into the first day of the next workweek counts its after-midnight hours in that next week. If you don’t know which day your workweek starts, it checks all seven. If they disagree, only the amount that holds for every start day is called supported; any larger amount is shown as an estimate for a named start day, and the message asks payroll when the workweek starts. Days are calendar days in clock time. A shift across a daylight-saving change is flagged, not adjusted, because the hour it gains or loses depends on how the clock recorded it.</li>
+<li><b>Explanations.</b> It checks common explanations including an automatic break deduction, a missing shift, a punch edit, rounding, a raise applied late, overtime averaged over two weeks, a shift split across pay periods, or times that came from a schedule or memory rather than a clock.</li>
+<li><b>Next question.</b> It suggests a record that can narrow the possibilities. Usually that is the employer's daily timecard, because employers keep hours by day.</li>
+<li><b>Per-day ledger.</b> Once daily paid hours are known, each short day is split into a break part and a time part, and each part is marked supported, explained, or open.</li>
+<li><b>Proof is treated as bounds.</b> A text sent at 9:05 PM saying you just got off means you had left <i>by</i> 9:05, not <i>at</i> 9:05. Only exact start and end times correct a record outright; anything else narrows the range.</li>
+<li><b>What would change this?</b> When a break question is open, each possible answer shows its result before you choose. The amounts come from running the same engine on a copy of your answers, so the preview matches what you get when you choose. Nothing is recorded until you pick one.</li>
+<li><b>Records first.</b> If you can’t see the employer’s daily timecard, the difference between your record and the stub is shown as a difference in the records, not as an amount to ask for. The message asks for the daily timecard for the dated shifts.</li>
+<li><b>Outcome.</b> Supported money is shown separately from open money. Supported means there is a reason to ask payroll. The result can rely on your own account of a missed break. It does not establish an amount legally owed.</li>
+</ol>
+
+<h2>Same paycheck, different week</h2>
+<p>Both examples show the same $24.72 gap: three days each 30 minutes short. In Example A the worker's notes say they worked through three deducted breaks, so the gap becomes a question worth asking payroll. In Example B the hours came from the posted schedule; clock screenshots show the worker left 30 minutes early on those days, so the concern disappears. Both run through the same engine. The example records are fictional. The engine calculates both results from those records and your answers.</p>
+
+<h2>What it does not do</h2>
+<ul>
+<li>It does not decide whether a law was broken. It does not assume any minimum wage; it uses the rate on your stub. It shows when something is worth asking about.</li>
+<li>It checks <b>hourly gross pay only</b>. Tips, salary, piece rate, commission, taxes and deductions from take-home pay are out of scope. If you are not paid hourly it says so instead of guessing.</li>
+<li>It models federal weekly overtime only. State daily-overtime, meal-break and rounding rules are not modeled.</li>
+<li>When nothing it knows fits the numbers, it says so and suggests asking payroll for an itemized timecard.</li>
+<li>It never sends anything. The payroll message is a draft you can edit and copy. It asks about days your answers support, asks to see records for days still open, and leaves out days you explained. If you edit it and then change an answer, it asks which version to keep.</li>
+<li>A shift that crosses midnight at the end of a pay period can be paid on either paycheck, depending on the employer. From one stub it cannot tell which, so it asks.</li>
+</ul>
+
+<h2>Privacy</h2>
+<p class="box">Everything runs in this page. Nothing is uploaded, saved, or tracked: no accounts, no cookies, no analytics, no network requests after the page loads. Refreshing the page clears your entries. It never asks for your employer's name, your name, or documents.</p>
+
+<h2>How it was tested</h2>
+<p>These checks use simulated payroll records.</p>
+<ul>
+<li>35 targeted regression tests, 13 more from the previous version, and 50 reworked break-deduction controls pass.</li>
+<li>On 7,220 generated cases the engine fully matched the first scoring key in 6,384 cases (88.4%) and the second in 6,765 (93.7%). The keys disagree on how much proof a worker needs. In 200 cases under the first key and 272 under the second, the engine gave an amount when the key called for withholding judgment. Each of the 200 is the same pattern: two days each paid 15 minutes less than the worker’s clock record, with no other proof. The engine names those two days and that amount. The 72 extra under the second key are missed punches where the only evidence is the worker’s own clock record. These disagreements are about how much proof to require and need outside review.</li>
+<li>In 1,000 newer synthetic cases the engine fully matched the key in 625, gave a conservative partial answer in 284 and left 91 unresolved. The team created these cases after earlier fixes. These numbers measure behavior on constructed scenarios. They do not measure accuracy on real paychecks or dollars recovered.</li>
+<li>Scripted browser tests (147 checks) drive both examples and the personal-entry flow through the page’s own buttons and fields. They read what a worker would see: the headline, the result, the numbers, the message draft and the screen-reader status.</li>
+</ul>
+<p>No usability test with real workers has been run yet. Sources for the federal rules mentioned here are in the project's <code>SOURCES.md</code>.</p>
+<p><a href="index.html">Back to the example</a></p>
+</main>
+</body>
+</html>

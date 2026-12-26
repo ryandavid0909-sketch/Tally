@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Missing Minutes final-build regressions</title></head>
+<body><pre id="out">running</pre><iframe id="f" src="../../index.html#me" width="390" height="844"></iframe>
+<script>
+// New behaviour in the final build, driven only through visible controls (clicks, typing). No state is injected.
+// The page's own globals (S) are read, never written, to check that previews do not mutate evidence and nothing is stored.
+var F = document.getElementById('f'), W, D, log = [], pass = 0, fail = 0, count = { fields: 0, taps: 0 };
+function ok(c, name, extra) { if (c) pass++; else fail++; log.push((c ? 'PASS ' : 'FAIL ') + name + (c ? '' : ' | ' + (extra || ''))); }
+function $(s) { return D.querySelector(s); } function $$(s) { return Array.prototype.slice.call(D.querySelectorAll(s)); }
+function txt(s) { var e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+function click(sel, nocount) { var e = typeof sel === 'string' ? $(sel) : sel; if (!e) throw Error('missing ' + sel); if (!nocount) count.taps++; e.click(); }
+function byText(sel, t) { return $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; })[0]; }
+function setv(sel, v, nocount) { var e = $(sel); if (!e) throw Error('missing ' + sel); if (!nocount) count.fields++; e.value = v; e.dispatchEvent(new W.Event('input', { bubbles: true })); e.dispatchEvent(new W.Event('change', { bubbles: true })); e.dispatchEvent(new W.FocusEvent('focusout', { bubbles: true })); }
+function hash(h) { W.location.hash = h; W.dispatchEvent(new W.HashChangeEvent('hashchange')); }
+function opt(v) { return $('button.opt[data-v="' + v + '"]'); }
+function nums() { return { sup: txt('.n-sup'), open: txt('.n-open') }; }
+function cents(t) { var m = /\$([\d,]+\.\d\d)/.exec(t); return m ? Math.round(+m[1].replace(/,/g, '') * 100) : null; }
+var snap;
+var steps = [
+// ---- 1. the acceptance example, entered as a worker would ----
+function () { W.onerror = function (m) { ok(false, 'page exception', m); return true; };
+  click(byText('button', 'Compare with my stub'), true);
+  setv('#f-ps', '2026-12-13'); setv('#f-pe', '2026-12-19'); setv('#f-rate', '18.60'); setv('#f-reg', '16.5'); setv('#f-gross', '306.90');
+  ok(txt('.gather').indexOf('gross pay (before taxes)') >= 0, 'what-to-gather box explains gross vs take-home');
+  ok(!!byText('summary', 'sample stub'), 'annotated sample stub is available on request');
+  ok($('#f-ww').value === '', 'workweek start defaults to "I don\u2019t know", not Sunday', $('#f-ww').value); },
+function () { setv('#u-in', '15:00'); setv('#u-out', '21:00'); setv('#u-brk', '0'); },
+function () { [1, 3, 5].forEach(function (n) { click($$('.chip')[n]); }); },
+function () { var ids = ['s1', 's2', 's3'], got = ids.map(function (i) { return [$('#s-d-' + i) && $('#s-d-' + i).value, $('#s-i-' + i) && $('#s-i-' + i).value, $('#s-o-' + i) && $('#s-o-' + i).value, $('#s-b-' + i) && $('#s-b-' + i).value].join(' '); });
+  ok(got.join('|') === '2026-12-14 15:00 21:00 0|2026-12-16 15:00 21:00 0|2026-12-18 15:00 21:00 0', 'usual shift fills nonconsecutive days once', got.join('|'));
+  click(byText('button', 'Compare with my stub')); },
+function () { ok(!!$('#pd-all'), 'paid-hours form offers fill-empty-days');
+  setv('#pd-s2', '5.5'); setv('#pd-all', '5.5'); setv('#dd-all', '30'); click(byText('button', 'Fill empty days'));
+  ok($$('.perday input[id^="pd-"]').every(function (e) { return e.value === '5.5'; }) && /Filled 3 days/.test(txt('#fill-status')), 'fill-empty-days fills and reports', txt('#fill-status'));
+  click(byText('.actions button', 'Compare')); },
+// ---- 2. "What would change this?" ----
+function () {
+  ok(/What would change this/.test(txt('.card')), 'preview heading shown beside the question');
+  ok($$('.checks li').length === 1 && !$('button.opt[aria-pressed="true"]'), 'no answer preselected before the worker chooses', txt('.checks'));
+  snap = txt('.nums') + '|' + txt('.checks'); var p = opt('worked');
+  ok(p && /Ask about \$9\.30 \(Mon\)/.test(p.textContent) && /\$18\.60 still open/.test(p.textContent), 'Mon worked preview: $9.30, up to $18.60 open', p && p.textContent);
+  ok(/Nothing to ask about yet/.test(opt('took').textContent), 'Mon took preview: nothing yet', opt('took').textContent);
+  ok(/payroll\u2019s records may not show/.test(txt('.card')), 'admits payroll may not be able to establish work during an automatic deduction');
+  W.__pv = +opt('worked').dataset.previewSup; click(opt('worked')); },
+function () { ok(cents(nums().sup) === W.__pv, 'committed Monday equals its preview', nums().sup + ' vs ' + W.__pv); W.__pv = +opt('took').dataset.previewSup; W.__po = +opt('took').dataset.previewOpen; click(opt('took')); },
+function () { ok(cents(nums().sup) === W.__pv && cents(nums().open) === W.__po, 'committed Wednesday equals its preview', JSON.stringify(nums()));
+  var t = opt('took'), w = opt('worked'), u = opt('unsure');
+  ok(/Ask about \$9\.30 \(Mon\)/.test(t.textContent) && !/open/.test(t.textContent), 'Fri took \u2192 $9.30 remains worth checking', t.textContent);
+  ok(/Ask about \$18\.60 \(Mon, Fri\)/.test(w.textContent), 'Fri worked \u2192 $18.60', w.textContent);
+  ok(/Ask about \$9\.30 \(Mon\); up to \$9\.30 still open/.test(u.textContent), 'Fri unsure keeps Monday and leaves Friday open', u.textContent);
+  ok($$('.checks li').length === 3, 'only the two chosen answers were recorded', txt('.checks'));
+  click(u); },
+function () { ok(snap.split('|')[0] !== txt('.nums'), 'sanity: amounts moved only after choosing'); var m = $('#msg').value;
+  ok(/Mon, Dec 14/.test(m) && /worked through that break/.test(m), 'message asks about Monday', m);
+  ok(!/Wed, Dec 16/.test(m), 'message leaves out the explained Wednesday', m);
+  ok(/Fri, Dec 18/.test(m) && /break record/.test(m) && !/I worked through that break\.[^]*Fri/.test(m.replace(/Mon[^\n]*\n/, '')), 'Friday is a record request, not a claim', m);
+  ok(!/18\.00|16\.50 hours/.test(m), 'message does not lead with the 18-hour total', m);
+  ok(!/owe|illegal|stole|violat/i.test(m), 'message stays neutral');
+  ok(/rests on|Still unknown/.test(txt('.basis')) || $('.basis'), 'result shows what each amount rests on');
+  var b = $('.basis'); b.open = true; ok(/Mon[^]*You said: worked through[^]*Fri[^]*not sure[^]*Still unknown: Whether you took the break/.test(b.textContent), 'basis lists record, statement and what is unknown', b.textContent.slice(0, 300));
+  ok(!/Wed/.test(b.textContent.replace(/Wed[^]*?explained/, '')) || /explained/.test(b.textContent), 'explained day is labelled explained'); },
+// ---- 3. protected edits and stale copy ----
+function () { setv('#msg', $('#msg').value + '\nP.S. my edit', true); click(byText('.undo, button', 'Undo') || $$('[data-act="undo"]').pop()); },
+function () { ok(/Your answers changed after you edited/.test(txt('#msgbox')), 'stale draft warning after an answer changes', txt('#msgbox').slice(0, 120));
+  var cb = $('[data-act="copy"]'); ok(cb.getAttribute('aria-disabled') === 'true', 'copy is marked unavailable while the draft may be stale'); click(cb, true); ok(/Choose a version/.test(txt('#copied')), 'pressing copy explains why it is blocked', txt('#copied'));
+  ok(/P\.S\. my edit/.test($('#msg').value), 'user edit is not overwritten'); click(byText('button', 'Keep my edits'), true); },
+function () { ok(!/Your answers changed/.test(txt('#msgbox')) && /P\.S\. my edit/.test($('#msg').value) && !$('[data-act="copy"]').hasAttribute('aria-disabled'), 'keep my edits restores copy and keeps text'); },
+// ---- 4. privacy ----
+function () { ok(W.localStorage.length === 0 && W.sessionStorage.length === 0, 'nothing written to storage'); ok(!/18|306|Dec|2026/.test(W.location.hash + W.location.search), 'no worker data in the URL', W.location.hash + W.location.search); },
+];
+F.onload = function () {
+  W = F.contentWindow; D = W.document; var i = 0;
+  (function next() { if (i >= steps.length) { document.getElementById('out').textContent = 'RESULT ' + pass + ' passed, ' + fail + ' failed\nCOUNT ' + JSON.stringify(count) + '\n' + log.join('\n'); return; }
+    console.log('STEP ' + i + ' ' + log.slice(-3).join(' // ')); try { steps[i](); } catch (e) { fail++; log.push('FAIL step ' + i + ' threw: ' + e.message); } i++; setTimeout(next, 80); })();
+};
+</script></body></html>

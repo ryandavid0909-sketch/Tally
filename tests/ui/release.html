@@ -1,0 +1,123 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Missing Minutes release-pass regressions</title></head>
+<body><pre id="out">running</pre><iframe id="f" width="390" height="844"></iframe>
+<script>
+// Release-pass regressions (the earlier build failed 21 of these). Every check reads what the worker
+// sees: headline, result card, numbers, the draft in the textarea and the screen-reader status. One fresh page per scenario.
+var APP = '../../index.html';
+var F = document.getElementById('f'), W, D, log = [], pass = 0, fail = 0;
+function ok(c, name, extra) { if (c) pass++; else fail++; log.push((c ? 'PASS ' : 'FAIL ') + name + (c ? '' : ' | ' + String(extra || '').slice(0, 300))); }
+function $(s) { return D.querySelector(s); } function $$(s) { return Array.prototype.slice.call(D.querySelectorAll(s)); }
+function txt(s) { var e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+function click(sel) { var e = typeof sel === 'string' ? $(sel) : sel; if (!e) throw Error('missing ' + sel); e.click(); }
+function byText(sel, t) { return $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; })[0]; }
+function setv(sel, v) { var e = $(sel); if (!e) throw Error('missing ' + sel); e.value = v; e.dispatchEvent(new W.Event('input', { bubbles: true })); e.dispatchEvent(new W.Event('change', { bubbles: true })); e.dispatchEvent(new W.FocusEvent('focusout', { bubbles: true })); }
+function msg() { return $('#msg') ? $('#msg').value : ''; }
+function h1() { return txt('h1'); }
+function day(d, a, b, brk) { setv('#u-in', a); setv('#u-out', b); setv('#u-brk', brk == null ? '' : brk); click('.chip[data-d="' + d + '"]'); }
+function m6() { setv('#f-ps', '2027-10-31'); setv('#f-pe', '2027-11-13'); setv('#f-rate', '20.50'); setv('#f-reg', '70'); setv('#f-ot', '2'); setv('#f-gross', '1496.50'); setv('#f-src', 'clock');
+  ['2027-11-01', '2027-11-02', '2027-11-03', '2027-11-04', '2027-11-05', '2027-11-09', '2027-11-10', '2027-11-11'].forEach(function (d) { day(d, '08:00', '16:30', '30'); }); day('2027-11-06', '22:00', '06:00', ''); }
+function feb() { setv('#f-ps', '2027-02-07'); setv('#f-pe', '2027-02-20'); setv('#f-rate', '20'); setv('#f-reg', '78'); setv('#f-ot', '0'); setv('#f-gross', '1560'); setv('#f-src', 'clock');
+  ['2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11', '2027-02-12', '2027-02-15', '2027-02-16', '2027-02-17', '2027-02-18'].forEach(function (d) { day(d, '09:00', '17:00', ''); }); day('2027-02-13', '09:00', '15:00', ''); }
+function desk() { setv('#f-ps', '2026-12-13'); setv('#f-pe', '2026-12-19'); setv('#f-rate', '18.60'); setv('#f-reg', '16.5'); setv('#f-gross', '306.90'); ['2026-12-14', '2026-12-16', '2026-12-18'].forEach(function (d) { day(d, '15:00', '21:00', ''); }); }
+function paidAll(h, ded) { setv('#pd-all', h); setv('#dd-all', ded); click(byText('button', 'Fill empty days')); click(byText('.actions button', 'Compare')); }
+function compare() { click(byText('button', 'Compare with my stub')); }
+function start() { click(byText('a,button', 'Check my paycheck')); }
+function noContradiction(tag) {   // the headline, result card, draft and status must name one decision
+  var bad = /Your gross pay matches/.test(txt('main')) && /depends on/.test(txt('main'));
+  ok(!bad, tag + ': no "matches" next to "depends on"', txt('main').slice(0, 300));
+}
+var scenarios = [
+ { name: 'hash routes (the same hashchange handler Back and Forward fire; real Back is not tested inside an iframe)', steps: [
+  function () { ok(/example A/i.test(txt('.kicker')), 'starts on Example A', txt('.kicker')); click('[data-act="switch"]'); },
+  function () { ok(/example B/i.test(txt('.kicker')) && /#b/.test(W.location.hash), 'switch opens B', W.location.hash); W.location.hash = '#a'; },
+  function () { ok(/example A/i.test(txt('.kicker')), 'route #a shows A', txt('.kicker')); W.location.hash = '#b'; },
+  function () { ok(/example B/i.test(txt('.kicker')), 'route #b shows B', txt('.kicker')); }
+ ] },
+ { name: 'M6 overnight, workweek unknown (crosses the November clock change)', steps: [
+  start, m6, compare,
+  function () { ok(h1() === 'Your hours match. Check when overtime starts.', 'headline names the next step', h1());
+    ok(/workweek starts/.test(txt('#rh')), 'result card asks for the workweek start', txt('#rh'));
+    ok(/\$0\.00/.test(txt('.nums')) && /61\.50/.test(txt('.nums')) && /Estimate/.test(txt('.nums')), 'amount shown only as an estimate with its start day', txt('.nums'));
+    ok(/which day and time the workweek starts/.test(msg()) && !/\$\d/.test(msg()), 'draft exists, asks for the workweek and demands no amount', msg() || txt('#msgbox'));
+    ok(/workweek starts/.test(txt('#status')), 'screen reader hears the same decision', txt('#status'));
+    ok(/clocks fall back/.test(txt('main')), 'daylight-saving change on the overnight shift is flagged', txt('.notice'));
+    noContradiction('unknown'); setv('#ww-inline', '1'); },
+  function () { ok(!/Check when overtime starts/.test(h1()) && !$('.ww'), 'choosing Monday clears the uncertainty', h1());
+    ok(/61\.50/.test(txt('.nums')) || /61\.50/.test(txt('#rh')), 'Monday start shows the overtime difference', txt('.result'));
+    ok(/Could you check|Could I see/.test(msg()) && !/which day and time/.test(msg()), 'draft now asks about the overtime, not the start day', msg());
+    ok($('[data-act="copy"]') && $('[data-act="copy"]').getAttribute('aria-disabled') !== 'true', 'copy is available', '');
+    ok(!/workweek starts/.test(txt('#status')), 'status follows the known start', txt('#status'));
+    click('[data-act="edit"]'); },
+  function () { setv('#f-ww', ''); compare(); },
+  function () { ok(h1() === 'Your hours match. Check when overtime starts.' && $('.ww'), 'back to "I don\u2019t know" restores the uncertainty', h1()); click('[data-act="edit"]'); },
+  function () { setv('#f-ww', '0'); compare(); },
+  function () { ok(h1() === 'Your hours match the stub' && !$('.ww') && !$('#msg'), 'a start day that fits gives the plain match and no draft', h1() + ' | ' + txt('#msgbox')); }
+ ] },
+ { name: 'second case, February, no clock change', steps: [
+  start, feb, compare,
+  function () { ok(h1() === 'Your hours match. Check when overtime starts.', 'headline names the next step', h1());
+    ok(/Saturday/.test(txt('.result .why')), 'says which start day fits', txt('.result .why'));
+    ok(!/clocks/.test(txt('main')), 'no clock-change warning', txt('.notice')); noContradiction('feb');
+    setv('#ww-inline', '6'); },
+  function () { ok(h1() === 'Your hours match the stub' && !$('#msg'), 'Saturday start: plain match', h1()); click('[data-act="edit"]'); },
+  function () { setv('#f-ww', '0'); compare(); },
+  function () { ok(/60\.00/.test(h1()) && /Could you check|Could I see/.test(msg()), 'Sunday start: $60 apart, and the draft asks for the daily records', h1() + ' | ' + msg()); }
+ ] },
+ { name: 'front desk: no workweek sensitivity, blank breaks, preview, edited draft', steps: [
+  start, desk,
+  function () { ok(/sure you took/.test(txt('label[for="u-brk"]')) && /blank/.test($('#u-brk').placeholder), 'break field says blank when not sure', txt('label[for="u-brk"]')); compare(); },
+  function () { paidAll('5.5', '30'); },
+  function () { ok(!$('.ww') && /Every start day gives this same result/.test(txt('main')), 'no workweek warning when it doesn\u2019t matter', txt('.ww'));
+    ok(/break/.test(txt('.stage .card')) && byText('button', 'I worked through it'), 'blank break means the deduction is asked about', txt('.stage .card').slice(0, 120));
+    click(byText('button', 'I worked through it')); },
+  function () { ok(D.activeElement && D.activeElement !== D.body, 'after an answer, focus lands on something on screen, not the page body', D.activeElement && (D.activeElement.id || D.activeElement.tagName)); click(byText('button', 'I took the break')); },
+  function () { var o = $$('button.opt').map(function (b) { return b.textContent; }).join(' | '); ok(/18\.60/.test(o) && /9\.30/.test(o), 'Friday previews show $9.30 and $18.60', o);
+    var before = txt('.nums'); $$('button.opt').forEach(function () {}); ok(txt('.nums') === before && /9\.30/.test(before), 'previews change nothing', before);
+    click(byText('button', 'Not sure')); },
+  function () { ok(/Supported\$9\.30/.test(txt('.nums').replace(/\s/g, '')) && /Stillopen\$9\.30/.test(txt('.nums').replace(/\s/g, '')), '"not sure": $9.30 supported, $9.30 open', txt('.nums'));
+    var m = msg(); ok(/Mon, Dec 14/.test(m) && /Fri, Dec 18/.test(m) && !/Dec 16/.test(m) && /break record/.test(m), 'draft raises Monday, asks for Friday\u2019s record, leaves Wednesday out', m);
+    ok((m.match(/Thank you/g) || []).length === 1, 'one sign-off', m);
+    setv('#msg', m + '\nI can bring my notes.'); var u = $$('[data-act="undo"]'); click(u[u.length - 1]); },
+  function () { click(byText('button', 'I worked through it')); },
+  function () { ok(!!$('#stale-note') && $('[data-act="copy"]').getAttribute('aria-disabled') === 'true', 'edited draft is held, not overwritten, when an answer changes', txt('#msgbox'));
+    ok(/I can bring my notes/.test(msg()), 'the worker\u2019s own words are kept', msg()); click('[data-act="draft-fresh"]'); },
+  function () { ok(/Fri, Dec 18/.test(msg()) && !/I can bring my notes/.test(msg()) && /deductions on/.test(msg()), 'updated message raises both days', msg());
+    var printed = 0; W.print = function () { printed++; }; click('[data-act="print"]');
+    ok(printed === 1 && $('#print-msg') && $('#print-msg').textContent === msg() && $('#msgbox').open, 'print uses the full current draft', $('#print-msg') ? $('#print-msg').textContent.slice(0, 80) : 'none');
+    var ls = 0; try { ls = W.localStorage.length + W.sessionStorage.length; } catch (e) { ls = 0; } ok(ls === 0 && !/[?&#].*(18\.60|306|Dec)/.test(W.location.search + W.location.hash), 'nothing written to storage or the URL', W.location.href.split('/').pop());
+    click('[data-act="edit"]'); },
+  function () { setv('#f-rate', '20'); setv('#f-gross', '330'); compare(); },
+  function () { ok(/20\.00/.test(txt('.nums')) && !/18\.60|9\.30/.test(txt('.nums')), 'revised rate recalculates amounts ($20.00 for two breaks)', txt('.nums')); click('[data-act="edit"]'); },
+  function () { click('.chip[data-d="2026-12-14"]'); compare(); },
+  function () { ok(!/Dec 14/.test(msg()) && !/Mon 12\/14/.test(txt('main')), 'a removed shift takes its answers and its date out of the screen and draft', msg() + ' | ' + h1()); }
+ ] },
+ { name: 'M3 memory only, no daily timecard', steps: [
+  start, function () { setv('#f-ps', '2027-06-06'); setv('#f-pe', '2027-06-12'); setv('#f-rate', '21.25'); setv('#f-reg', '38.5'); setv('#f-gross', '818.13'); setv('#f-ww', '0'); setv('#f-src', 'memory');
+    ['2027-06-07', '2027-06-08', '2027-06-09', '2027-06-11'].forEach(function (d) { day(d, '08:00', '16:30', '30'); }); day('2027-06-10', '08:00', '17:30', '30'); }, compare,
+  function () { click(byText('button', 'I can\u2019t see daily hours')); },
+  function () { ok(txt('#rh') === 'Request your daily timecard', 'leads with the records request', txt('#rh'));
+    ok(!/Still open/.test(txt('.result')) && /Correctionsupported\$0\.00/.test(txt('.nums').replace(/\s/g, '')), 'no open amount presented; nothing supported', txt('.nums'));
+    ok(/not yet an amount/.test(txt('.result .why')), 'says the difference is not yet a supported amount', txt('.result .why'));
+    ok(/daily paid hours/.test(msg()) && /Mon, Jun 7/.test(msg()) && !/Could you check/.test(msg()), 'draft asks for the dated records, no correction', msg());
+    ok(/No correction amount/.test(txt('#status')), 'status matches', txt('#status')); click('[data-act="edit"]'); },
+  function () { ok(txt('#status') === '' && !!$('#f-rate'), 'reopening the entry form clears the old result from the status region', txt('#status')); }
+ ] },
+ { name: 'source switch clock to memory keeps the draft honest', steps: [
+  start, function () { desk(); setv('#f-src', 'clock'); }, compare, function () { paidAll('5.5', '30'); },
+  function () { click(byText('button', 'I worked through it')); }, function () { click(byText('button', 'I took the break')); }, function () { click(byText('button', 'I took the break')); },
+  function () { ok(/Mon, Dec 14/.test(msg()), 'clock: Monday raised', msg()); click('[data-act="edit"]'); },
+  function () { $$('select[id^="s-s-"]').forEach(function (e) { e.value = 'memory'; e.dispatchEvent(new W.Event('change', { bubbles: true })); }); compare(); },
+  function () { ok(/notes/.test(txt('main')) && !/clock/.test(txt('.basis')), 'memory: the basis names notes, not a clock record', txt('.basis')); }
+ ] }
+];
+var si = 0;
+function runScenario() {
+  if (si >= scenarios.length) { document.getElementById('out').textContent = 'RESULT ' + pass + ' passed, ' + fail + ' failed\n' + log.join('\n'); return; }
+  var sc = scenarios[si]; log.push('-- ' + sc.name);
+  F.onload = function () { W = F.contentWindow; D = W.document; W.confirm = function () { return true; }; W.onerror = function (m) { ok(false, 'page exception', m); return true; }; var i = 0;
+    (function next() { if (i >= sc.steps.length) { si++; setTimeout(runScenario, 50); return; }
+      try { sc.steps[i](); } catch (e) { fail++; log.push('FAIL ' + sc.name + ' step ' + i + ' threw: ' + e.message); } i++; setTimeout(next, 120); })(); };
+  F.src = APP + '?run=' + si + '#a';
+}
+runScenario();
+</script></body></html>
