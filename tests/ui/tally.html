@@ -95,8 +95,32 @@ var steps = [
   },
   function () {
     ok($$('.ghost').length === 3 && $$('.seg.sup').length === 0 && /scheduled, not worked/.test(txt('h1')), 'Worker B full check: three scheduled half hours shown as not worked, none worth asking');
-    ok(errors.length === 0, 'no script errors', errors.join(' | '));
+    W.location.hash = '#a/compare/all';
+  },
+  function () {   // an edited draft, then a changed answer: the warning must be visible, focus must land in the message, and replacing the edits can be undone
+    var m = $('#msg'); m.value = m.value + '\nMy own words.'; m.dispatchEvent(new W.Event('input', { bubbles: true }));
+    $$('[data-act="undo"]').filter(function (b) { return /worked through/.test(b.getAttribute('aria-label')); })[0].click();
+  },
+  function () {
+    ok($('#msgbox') && $('#msgbox').open && $('#stale-note') && $('#stale-note').offsetParent !== null, 'after an answer changes, the stale-draft warning is in an open panel, not hidden', $('#msgbox') && $('#msgbox').open);
+    ok(/My own words\./.test($('#msg').value), 'the edited words are still there');
+    $('[data-act="draft-fresh"]').click();
+  },
+  function () {
+    ok(D.activeElement && D.activeElement.id === 'msg', 'Use the updated message puts focus in the message, not the page body', D.activeElement && D.activeElement.tagName);
+    ok(!/My own words\./.test($('#msg').value) && $('#undo-note') && $('#msgbox').open, 'the updated message replaces the edits and offers to bring them back');
+    $('[data-act="draft-undo"]').click();
+  },
+  function () {
+    ok(/My own words\./.test($('#msg').value) && !$('#undo-note') && D.activeElement.id === 'msg', 'Bring back my edits restores them, with focus in the message');
     W.location.hash = '#home';
+  },
+  function () { ok(/How it works/.test(txt('#nav')) && $$('#nav a').filter(function (a) { return /How it works/.test(a.textContent) && a.offsetParent; }).length === 1, 'phone landing nav offers How it works'); F.width = 1440; F.height = 900; },
+  function () { W.dispatchEvent(new W.Event('resize')); },
+  function () {
+    ok($('#demo-key') && /30 minutes/.test(txt('#demo-key')) && /select one/.test(txt('#demo-key')), 'the strip has a key on the first screen');
+    var v = box($('#demo-verdict .big')); ok(W.innerWidth >= 1100 ? v.bottom <= W.innerHeight : true, 'the verdict amount is on the first screen at this width', Math.round(v.bottom) + ' / ' + W.innerHeight);
+    ok(errors.length === 0, 'no script errors', errors.join(' | '));
   }
 ];
 F.onload = function () {

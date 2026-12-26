@@ -63,6 +63,7 @@ main:focus{outline:none}
 .top .btn.primary:hover{background:#fff}
 .top .btn.navlink{border-color:transparent;background:transparent;color:var(--on-night-2);font-weight:500;padding:6px 12px}
 .top .btn.navlink:hover{color:var(--on-night);background:rgba(255,255,255,.06)}
+@media (max-width:359px){.top .navlink.nar{display:none}}
 @media (max-width:640px){.top .navlink.wide{display:none}.top .btn.home-cta{display:none}}
 @media (max-width:400px){.top{padding:0 14px}.brand b{font-size:17px}.top .btn{padding:6px 14px;font-size:14px}}
 @media (max-width:360px){.top .btn{font-size:14px;padding:6px 12px}}
@@ -394,6 +395,26 @@ main.is-home{max-width:none;padding:0}
 .mprev mark.on{background:var(--sig);color:#fff}
 .demo-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;font-size:13.5px;color:var(--ink-3);margin-top:18px;padding-top:12px;border-top:1px solid var(--hair)}
 .demo-foot a{font-weight:600;display:inline-flex;align-items:center;min-height:44px}
+
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:22px 0 0;font-size:13px;color:var(--on-night-3)}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{width:6px;height:14px;border-radius:2px;flex:none}
+.key .k-bar{background:rgba(243,241,236,.84)}
+.key .k-m{background:var(--glow);box-shadow:0 0 10px rgba(140,155,255,.6);transition:background var(--t),box-shadow var(--t)}
+.key.b .k-m{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(243,241,236,.6)}
+@media (max-width:640px){.key{margin-top:16px;gap:4px 16px;font-size:12.5px}}
+/* desktop: the verdict takes the free column under Saturday, so the answer is on the first screen */
+@media (min-width:1100px){
+  .hero{padding-top:44px}.demo{margin-top:40px}.hours{margin-top:14px;padding-bottom:30px}
+  .dayside{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,24.5%);column-gap:44px;align-items:start;padding-left:max(40px,calc((100% - 1360px) / 2));padding-right:max(40px,calc((100% - 1360px) / 2))}
+  .dayside>*{max-width:none;margin-left:0;margin-right:0}
+  .evid{grid-column:1;grid-row:1}
+  .close{grid-column:2;grid-row:1;grid-template-columns:1fr;margin-top:56px;padding-top:16px;gap:16px}
+  .close .verdict{flex-direction:column;align-items:flex-start;gap:10px}
+  .close .verdict .big{font-size:64px}
+  .close .mprev{font-size:14.5px}
+  .demo-foot{grid-column:1/-1}
+}
 /* lower landing */
 .need{display:grid;gap:28px;padding:56px 20px;border-top:1px solid var(--hair)}
 @media (min-width:900px){.need{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:72px;padding:88px 40px;align-items:center}}
@@ -514,7 +535,7 @@ function resetSess() { var s = sess(); s.ev = {}; s.order = []; s.sel = null; dr
 // ---------- header ----------
 function renderNav() {
   var n = $('#nav');
-  if (mode === 'home') n.innerHTML = '<a class="btn navlink" href="#a">Examples</a><a class="btn navlink wide" href="methods.html">How it works</a><a class="btn primary home-cta" href="#me">Check my paycheck</a>';
+  if (mode === 'home') n.innerHTML = '<a class="btn navlink" href="#a">Examples</a><a class="btn navlink nar" href="methods.html">How it works</a><a class="btn primary home-cta" href="#me">Check my paycheck</a>';
   else if (mode === 'me') n.innerHTML = (S.me.step === 'investigate' ? '<button class="btn" data-act="edit">Edit entries</button>' : '') + '<a class="btn navlink" href="#a">Examples</a>';
   else n.innerHTML = '<a class="btn navlink wide" href="methods.html">How it works</a><a class="btn primary" href="#me">Check my paycheck</a>';
 }
@@ -803,10 +824,11 @@ function messageHTML(r) {
   r = Object.create(r); r.message = msg;
   // the draft follows the evidence; once the worker has edited it, a change of evidence never overwrites their words silently
   var d = draftFor(), key = JSON.stringify(sess().ev) + JSON.stringify(inputOf());
-  if (d.key !== key) { d.key = key; if (d.edited && d.text !== r.message) { d.stale = true; d.fresh = r.message; } else { d.text = d.base = r.message; d.edited = d.stale = false; } }
+  if (d.key !== key) { d.key = key; d.undo = null; if (d.edited && d.text !== r.message) { d.stale = true; d.fresh = r.message; } else { d.text = d.base = r.message; d.edited = d.stale = false; } }
+  var undoBox = d.undo != null ? '<div class="notice" id="undo-note" role="status" style="margin:8px 0">The message now matches your answers. <button class="btn small" data-act="draft-undo">Bring back my edits</button></div>' : '';
   var staleBox = d.stale ? '<div class="notice" id="stale-note" role="alert" style="margin:8px 0"><b>Your answers changed after you edited this message.</b> It may describe the old answers. <div class="actions" style="margin-top:6px"><button class="btn small primary" data-act="draft-fresh">Use the updated message</button><button class="btn small" data-act="draft-keep">Keep my edits</button></div></div>' : '';
-  return '<details class="card" id="msgbox"' + (r.conclusion.type === 'supported' || r.conclusion.type === 'partial' || r.conclusion.type === 'workweek' || noDaily(r) ? ' open' : '') + '><summary>Message to payroll</summary><p class="fine" style="margin-top:4px">Edit it, then copy it into an email or your pay portal. Tally never sends anything.</p>' +
-    staleBox + '<div class="msg-meta" aria-hidden="true"><span>To: your payroll or HR contact</span><span>Draft, editable</span></div><label for="msg" class="sr">Message to payroll</label><textarea id="msg"' + (/\[your name\]/.test(d.text) ? ' aria-describedby="msg-name"' : '') + '>' + esc(d.text) + '</textarea>' + (/\[your name\]/.test(d.text) ? '<p class="fine" id="msg-name" style="margin:6px 0 0">Replace [your name] before you send it.</p>' : '') + '<div class="actions"><button class="btn primary" data-act="copy"' + (d.stale ? ' aria-disabled="true" aria-describedby="stale-note"' : '') + '>Copy message</button><button class="btn" data-act="print">Print summary</button></div><p class="fine" id="copied" role="status" aria-live="polite"></p></details>';
+  return '<details class="card" id="msgbox"' + (r.conclusion.type === 'supported' || r.conclusion.type === 'partial' || r.conclusion.type === 'workweek' || noDaily(r) || d.stale || d.edited || d.undo != null ? ' open' : '') + '><summary>Message to payroll</summary><p class="fine" style="margin-top:4px">Edit it, then copy it into an email or your pay portal. Tally never sends anything.</p>' +
+    staleBox + undoBox + '<div class="msg-meta" aria-hidden="true"><span>To: your payroll or HR contact</span><span>Draft, editable</span></div><label for="msg" class="sr">Message to payroll</label><textarea id="msg"' + (/\[your name\]/.test(d.text) ? ' aria-describedby="msg-name"' : '') + '>' + esc(d.text) + '</textarea>' + (/\[your name\]/.test(d.text) ? '<p class="fine" id="msg-name" style="margin:6px 0 0">Replace [your name] before you send it.</p>' : '') + '<div class="actions"><button class="btn primary" data-act="copy"' + (d.stale ? ' aria-disabled="true" aria-describedby="stale-note"' : '') + '>Copy message</button><button class="btn" data-act="print">Print summary</button></div><p class="fine" id="copied" role="status" aria-live="polite"></p></details>';
 }
 
 // ---------- personal entry ----------
@@ -1101,12 +1123,13 @@ function homeHTML() {
       '<p class="trust">Runs in your browser. No account, nothing uploaded, nothing saved.</p></div></div>' +
       '<div class="demo" role="group" aria-labelledby="demo-h">' +
         '<div class="demo-head"><b id="demo-h">Same pay stub, two fictional weeks</b><span>$16.48 an hour</span><div class="who">' + tabs + '</div><div class="ledger" id="demo-ledger">' + ledgerHTML(demoW) + '</div></div>' +
+        '<p class="key' + (demoW === 'b' ? ' b' : '') + '" id="demo-key"><span><i class="k-bar"></i>30 minutes on the worker\u2019s record</span><span><i class="k-m"></i>missing from the stub: select one to see why</span></p>' +
         '<div class="hours' + (demoW === 'b' ? ' b' : '') + '" id="demo-rows">' + rows + '</div>' +
         '<div class="dayside' + (demoW === 'b' ? ' expl-mode' : '') + '" id="demo-day"><svg class="wires" id="demo-wires" aria-hidden="true"></svg>' +
           '<div class="evid" id="demo-evid">' + gaps.map(function (d, i) { return cardHTML(d, demoW, i); }).join('') + '</div>' +
           '<div class="close"><div class="verdict' + (st.zero ? ' zero' : '') + '" id="demo-verdict" aria-live="polite" aria-atomic="true">' + verdictHTML(st) + '</div>' +
           '<div class="mprev" id="demo-msg">' + msgPrevHTML(demoW) + '</div></div>' +
-          '<div class="demo-foot"><span>Calculated by the same engine the app uses. Select a lit half hour to see its record.</span><a href="#' + demoW + '/compare/all" id="demo-open">Open Worker ' + EX[demoW].letter + '\u2019s full check</a></div>' +
+          '<div class="demo-foot"><span>Calculated by the same engine the app uses.</span><a href="#' + demoW + '/compare/all" id="demo-open">Open Worker ' + EX[demoW].letter + '\u2019s full check</a></div>' +
         '</div>' +
       '</div>' +
     '</section>' +
@@ -1131,12 +1154,15 @@ var wireRAF = 0;
 function demoLayout() {
   var day = $('#demo-day'), svg = $('#demo-wires'); if (!day || !svg) return;
   if (getComputedStyle(svg).display === 'none') { $$('#demo-evid .ec').forEach(function (c) { c.style.left = ''; }); svg.innerHTML = ''; return; }
-  var dr = day.getBoundingClientRect(), er = $('#demo-evid').getBoundingClientRect(), ox = er.left - dr.left, oy = er.top - dr.top, out = '', cw = 250;
-  $$('#demo-rows .m').forEach(function (m) {
-    var c = document.getElementById('ec-' + m.dataset.mark); if (!c) return;
-    var r = m.getBoundingClientRect(), x1 = r.left + r.width / 2 - dr.left, y1 = r.bottom - dr.top + 2;
-    var left = Math.max(0, Math.min(x1 - ox - cw / 2, er.width - cw)); c.style.left = left + 'px';   // cards sit in #demo-evid; wires are drawn in #demo-day
-    var x2 = ox + left + cw / 2, y2 = oy + 64;
+  var dr = day.getBoundingClientRect(), er = $('#demo-evid').getBoundingClientRect(), ox = er.left - dr.left, oy = er.top - dr.top, out = '', cw = 250, gap = 16;
+  // cards sit in #demo-evid, wires are drawn in #demo-day; each card centres under its mark, then neighbours are pushed apart so none overlap
+  var it = $$('#demo-rows .m').map(function (m) { var c = document.getElementById('ec-' + m.dataset.mark), r = m.getBoundingClientRect(); return c && { c: c, x1: r.left + r.width / 2 - dr.left, y1: r.bottom - dr.top + 2 }; }).filter(Boolean);
+  it.forEach(function (o) { o.left = Math.max(0, Math.min(o.x1 - ox - cw / 2, er.width - cw)); });
+  for (var k = 1; k < it.length; k++) it[k].left = Math.max(it[k].left, it[k - 1].left + cw + gap);
+  for (k = it.length - 1; k >= 0; k--) it[k].left = Math.min(it[k].left, (k === it.length - 1 ? er.width : it[k + 1].left - gap) - cw);
+  it.forEach(function (o) {
+    o.c.style.left = Math.max(0, o.left) + 'px';
+    var x1 = o.x1, y1 = o.y1, x2 = ox + Math.max(0, o.left) + cw / 2, y2 = oy + 64;
     out += '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' C ' + x1.toFixed(1) + ' ' + (y1 + 46).toFixed(1) + ', ' + x2.toFixed(1) + ' ' + (y2 - 34) + ', ' + x2.toFixed(1) + ' ' + y2 + '"/>';
   });
   svg.innerHTML = out;
@@ -1151,7 +1177,7 @@ function setDemo(w) {
   if (w === demoW) return;
   demoW = w; var st = demoState(w), D = demoData(), gaps = D.days.filter(function (d) { return d.gap; });
   $$('.who button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.demo === w)); });
-  $('#demo-rows').classList.toggle('b', w === 'b'); $('#demo-day').classList.toggle('expl-mode', w === 'b');
+  $('#demo-rows').classList.toggle('b', w === 'b'); $('#demo-key').classList.toggle('b', w === 'b'); $('#demo-day').classList.toggle('expl-mode', w === 'b');
   $$('.hr').forEach(function (row) {
     var d = D.days.filter(function (x) { return x.id === row.dataset.day; })[0], lab = row.querySelector('.lab');
     row.querySelectorAll('.m').forEach(function (m) { m.classList.toggle('sup', w === 'a'); m.classList.toggle('expl', w === 'b'); m.setAttribute('aria-label', markLabel(d, w)); m.setAttribute('aria-expanded', 'false'); });
@@ -1240,7 +1266,8 @@ document.addEventListener('click', function (e) {
     if (!nm2.length) { var bst = $('#bulk-status'); if (bst) bst.textContent = 'Choose an answer for at least one day.'; return; }
     answer(bm, 'Breaks: ' + nm2.join(', '));
   }
-  else if (act === 'draft-fresh') { var df = draftFor(); df.text = df.base = df.fresh; df.edited = df.stale = false; renderMain(); var mm = $('#msg'); if (mm) mm.focus(); }
+  else if (act === 'draft-fresh') { var df = draftFor(); df.undo = df.text; df.text = df.base = df.fresh; df.edited = df.stale = false; renderMain(); var mm = $('#msg'); if (mm) mm.focus(); }
+  else if (act === 'draft-undo') { var du = draftFor(); if (du.undo != null) { du.text = du.undo; du.edited = du.text !== du.base; du.undo = null; } renderMain(); var mu = $('#msg'); if (mu) mu.focus(); }
   else if (act === 'draft-keep') { var dk = draftFor(); dk.base = dk.fresh; dk.stale = false; renderMain(); var mk = $('#msg'); if (mk) mk.focus(); }
   else if (act === 'edit') { S.me.step = 'entry'; if (location.hash !== '#me') location.hash = '#me'; else renderMain(); }
   else if (act === 'add') { S.me.input.shifts.push(newShift('')); pruneOrder(true); S.me.notice = ''; renderMain('s-d-' + S.me.input.shifts[S.me.input.shifts.length - 1].id); }
@@ -1251,7 +1278,7 @@ document.addEventListener('click', function (e) {
   else if (act === 'investigate') { var v2 = SP.investigate(S.me.input, {}); if (v2.invalid) { S.me.showErrors = true; renderMain(); var es = $('#errsum'); if (es) es.focus(); return; } S.me.step = 'investigate'; S.me.showErrors = false; S.me.notice = ''; renderMain(); var hh = $('h1'); if (hh) { hh.setAttribute('tabindex', '-1'); hh.focus(); } announce(lastR); }
 });
 document.addEventListener('change', function (e) { if (e.target.id === 'ww-inline' && e.target.value !== '') { S.me.input.workweekStart = +e.target.value; ['rateLines', 'extraDay'].forEach(function (k) { delete S.me.ev[k]; }); render(true); } });
-document.addEventListener('input', function (e) { if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true' && !(mode === 'me' && S.me.step === 'entry')) e.target.removeAttribute('aria-invalid'); if (e.target.id === 'msg') { var dd = draftFor(); dd.text = e.target.value; dd.edited = dd.text !== dd.base; return; } if (mode === 'me' && S.me.step === 'entry') onEntryInput(e); });
+document.addEventListener('input', function (e) { if (e.target.getAttribute && e.target.getAttribute('aria-invalid') === 'true' && !(mode === 'me' && S.me.step === 'entry')) e.target.removeAttribute('aria-invalid'); if (e.target.id === 'msg') { var dd = draftFor(); dd.text = e.target.value; dd.edited = dd.text !== dd.base; if (dd.undo != null) { dd.undo = null; var un = $('#undo-note'); if (un) un.remove(); } return; }   /* new typing ends the undo offer: it would overwrite these words */ if (mode === 'me' && S.me.step === 'entry') onEntryInput(e); });
 document.addEventListener('focusout', function (e) {
   var t = e.target;
   if (t.dataset && t.dataset.rerender && mode === 'me' && S.me.step === 'entry') { var nx = e.relatedTarget && e.relatedTarget.id; delete t.dataset.rerender; setTimeout(function () { renderMain(nx && document.getElementById(nx) ? nx : null); }, 0); return; }
