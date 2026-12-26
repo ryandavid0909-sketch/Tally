@@ -1394,11 +1394,16 @@ function cResultHTML(st) {
   return { r: r, html: '<section class="card result" aria-labelledby="crh"><p class="eyebrow">What the commission line shows</p><h2 id="crh" tabindex="-1">' + esc(head) + '</h2>' + nums + '<p>' + esc(why) + '</p>' + errs + warns + '<p class="fine">' + esc(r.scope) + '</p></section>' };
 }
 function cDraftHTML(r) {
-  if (!r.requests.length) return '<section class="card" id="cmsg"><h3>Message to payroll</h3><p class="fine">Nothing to ask about this line.' + (r.laterCents ? ' Look for the later payout on a future check.' : '') + '</p></section>';
-  var fresh = 'Hi,\n\n' + r.requests.join('\n') + '\n\nThank you.', d = CX.draft[CX.cur] = CX.draft[CX.cur] || { text: fresh, base: fresh, edited: false, stale: false };
-  if (d.base !== fresh) { if (d.edited) { d.stale = true; d.fresh = fresh; } else { d.text = d.base = fresh; d.stale = false; } }
+  var d = CX.draft[CX.cur], fresh;
+  if (!r.requests.length) {   // nothing to ask now, but an edited message is never dropped silently
+    if (!(d && d.edited)) { CX.draft[CX.cur] = null; return '<section class="card" id="cmsg"><h3>Message to payroll</h3><p class="fine">Nothing to ask about this line.' + (r.laterCents ? ' Look for the later payout on a future check.' : '') + '</p></section>'; }
+    if (!d.keepEmpty) { d.stale = true; d.fresh = ''; }
+  } else {
+    fresh = 'Hi,\n\n' + r.requests.join('\n') + '\n\nThank you.'; d = CX.draft[CX.cur] = d || { text: fresh, base: fresh, edited: false, stale: false }; d.keepEmpty = false;
+    if (d.base !== fresh) { if (d.edited) { d.stale = true; d.fresh = fresh; } else { d.text = d.base = fresh; d.stale = false; } }
+  }
   return '<section class="card" id="cmsg"><h3>Message to payroll</h3><p class="fine">Edit it and send it yourself, or just keep the numbers. Tally never sends anything.</p>' +
-    (d.stale ? '<div class="notice" role="alert"><b>Your answers changed after you edited this message.</b><div class="actions" style="margin-top:6px"><button class="btn small primary" data-c-act="fresh">Use the updated message</button><button class="btn small" data-c-act="keep">Keep my edits</button></div></div>' : '') +
+    (d.stale ? '<div class="notice" role="alert"><b>Your answers changed after you edited this message.</b>' + (d.fresh === '' ? ' There\u2019s nothing to ask about this line now.' : ' It may describe the old answers.') + '<div class="actions" style="margin-top:6px"><button class="btn small primary" data-c-act="fresh">' + (d.fresh === '' ? 'Drop this message' : 'Use the updated message') + '</button><button class="btn small" data-c-act="keep">Keep my edits</button></div></div>' : '') +
     '<label for="cmsg-t" class="sr">Message to payroll</label><textarea id="cmsg-t">' + esc(d.text) + '</textarea><div class="actions"><button class="btn primary" data-c-act="copy">Copy message</button><button class="btn" data-c-act="print">Print</button></div><p class="fine" id="c-copied" role="status" aria-live="polite"></p></section>';
 }
 function cTiming(s, i) {
@@ -1449,8 +1454,8 @@ document.addEventListener('click', function (e) {
   else if (a === 'sep') { st.separate = b.dataset.v === '1'; if (!st.separate) { st.hourlyLine = ''; st.commissionLine = ''; } renderCommission(); }
   else if (a === 'add') { st.sales.push({ id: Date.now(), label: '', amount: '', timing: 'unknown', listed: false }); renderCommission('cs-l-' + (st.sales.length - 1)); }
   else if (a === 'del') { st.sales.splice(+b.dataset.i, 1); renderCommission(); }
-  else if (a === 'fresh' && d) { d.text = d.base = d.fresh; d.edited = d.stale = false; cRefreshOut(); }
-  else if (a === 'keep' && d) { d.base = d.fresh; d.stale = false; cRefreshOut(); }
+  else if (a === 'fresh' && d) { if (d.fresh === '') CX.draft[CX.cur] = null; else { d.text = d.base = d.fresh; d.edited = d.stale = false; } cRefreshOut(); }
+  else if (a === 'keep' && d) { if (d.fresh === '') d.keepEmpty = true; else d.base = d.fresh; d.stale = false; cRefreshOut(); }
   else if (a === 'copy') { var ta = $('#cmsg-t'), n = $('#c-copied'); if (d && d.stale) { n.textContent = 'Choose a version of the message first.'; return; }
     var fb = function () { ta.focus(); ta.select(); n.textContent = 'The message is selected: press Ctrl+C or \u2318C.'; };
     try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(function () { n.textContent = 'Copied. Paste it into an email or your pay portal.'; }, fb); else fb(); } catch (er) { fb(); } }

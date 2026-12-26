@@ -10,7 +10,9 @@ The application files are from [9ec3a3f](https://github.com/ryandavid0909-sketch
 
 | What ran | Observed result | Evidence |
 |---|---:|---|
-| Seven UI suites | 275/275 | [Detailed Chrome run](results/browser.txt) |
+| Seven original UI suites | 275/275 | [Detailed Chrome run](results/browser.txt) |
+| Commission check and worker cases (new suite, `ui/commission.html`) | 23/23 | Run from the test page |
+| Commission logic (`commission_checks.js`, run with `jsc tests/commission_checks.js -- commission.js`) | 19/19 | Separate from the 98 engine checks |
 | Keyboard, reduced motion, history, refresh, deep links and console | 16/16 | [Interaction log](results/interactions.txt) |
 | Layout at 10 widths, both landing states and six other views | 0 collisions in 80 views | [Measurements](results/layout.txt) |
 | Engine regressions and per-day break controls | 35 + 13 + 50 = 98/98 | [Replay](results/engine.txt) |
@@ -21,7 +23,7 @@ The last two rows are separate from the 98. The schedule test also prints **0/50
 
 ### Browser checks
 
-Select **Run 275 checks** on the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/) and keep the tab active. Each suite also runs separately.
+Select **Run 298 checks** (275 original + 23 new) on the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/) and keep the tab active. Each suite also runs separately.
 
 | Suite | Checks |
 |---|---:|

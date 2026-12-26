@@ -1,0 +1,57 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tally commission and worker checks</title></head>
+<body><pre id="out">running</pre><iframe id="f" src="../../index.html#commission" width="1280" height="900"></iframe>
+<script>
+// Drives the real page through the same controls a visitor uses (clicks, typing, hash changes) and asserts what is rendered.
+// Run: Chrome --headless --allow-file-access-from-files --dump-dom file://.../tests/ui/flows.html  (results appear in #out)
+var F = document.getElementById('f'), W, D, log = [], pass = 0, fail = 0, errors = [];
+function ok(c, name, extra) { if (c) pass++; else fail++; log.push((c ? 'PASS ' : 'FAIL ') + name + (c ? '' : ' | ' + (extra || ''))); }
+function $(s) { return D.querySelector(s); } function $$(s) { return Array.prototype.slice.call(D.querySelectorAll(s)); }
+function txt(s) { var e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+function click(sel) { var e = typeof sel === 'string' ? $(sel) : sel; if (!e) throw Error('missing ' + sel); e.click(); }
+function lastBtn(sel, t) { var a = $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; }); return a[a.length - 1]; }
+function byText(sel, t) { return $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; })[0]; }
+function setv(sel, v) { var e = $(sel); if (!e) throw Error('missing ' + sel); e.value = v; e.dispatchEvent(new W.Event('input', { bubbles: true })); e.dispatchEvent(new W.Event('change', { bubbles: true })); e.dispatchEvent(new W.FocusEvent('focusout', { bubbles: true })); }
+function hash(h) { W.location.hash = h; W.dispatchEvent(new W.HashChangeEvent('hashchange')); }
+
+function msg() { var t = $('#cmsg-t'); return t ? t.value : txt('#cmsg'); }
+function ct(i, v) { click('#ct-' + i + '-' + v); }
+var steps = [
+function () { ok(/Ask when the rest pays out/.test(txt('#crh')) && /confirm when the commission for Membership, Jan 15 pays out/.test(msg()) && !/\$10/.test(msg()), 'C-unknown: asks for the payout date, no $10 claim', txt('#crh') + ' | ' + msg());
+  ok(/\$380\.00/.test(txt('.cform')) && /\$20\.00/.test(txt('.cform')), 'C: the paycheck itself is shown and stays the same'); },
+function () { ct(2, 'later'); ok(/agrees/.test(txt('#crh')) && /not which sales it paid/.test(txt('#c-out')) && /Nothing to ask/.test(txt('#cmsg')), 'C-later: total agrees, no sale matched, nothing to send', txt('#c-out')); ok(/\$380\.00/.test(txt('.cform')), 'C: gross unchanged after the timing change'); },
+function () { ct(2, 'now'); ok(/Worth asking about \u00b7 \$10\.00/.test(txt('#crh')) && /no basis to say which sale/.test(txt('#c-out')) && /sales included in this check/.test(msg()) && !/commission for Membership/.test(msg()), 'C-now: $10 worth asking, breakdown requested, no single sale blamed', txt('#crh') + ' | ' + msg()); },
+function () { click('[data-c-act=item][data-v=yes]'); },
+function () { click('[data-c-listed="0"]'); },
+function () { click('[data-c-listed="1"]'); ok(!/Ask about the Membership/.test(txt('#crh')), 'C: a list not yet confirmed complete names nothing', txt('#crh')); },
+function () { click('[data-c-chk=complete]'); ok(/Ask about the Membership, Jan 15 commission/.test(txt('#crh')) && /commission for Membership, Jan 15\?/.test(msg()), 'C-itemized complete: the membership can be named', txt('#crh')); },
+function () { click('[data-c-chk=complete]'); ok(!/Membership, Jan 15 commission/.test(txt('#crh')) && !/commission for Membership, Jan 15\?/.test(msg()), 'C: unticking "complete" drops the stale match from the heading and draft', txt('#crh') + ' | ' + msg()); },
+function () { var t = $('#cmsg-t'); t.value = t.value + '\nP.S. My manager is Sam.'; t.dispatchEvent(new W.Event('input', { bubbles: true })); ct(2, 'later'); ok(!!byText('button', 'Keep my edits') && /P\.S\. My manager/.test($('#cmsg-t').value), 'C: an edit survives a change of answer and a keep/update choice appears'); },
+function () { click(byText('button', 'Copy message')); ok(/Choose a version/.test(txt('#c-copied')), 'C: copy waits until the worker picks a version'); click(byText('button', 'Keep my edits')); ok(/P\.S\. My manager/.test($('#cmsg-t').value) && !byText('button', 'Keep my edits'), 'C: keeping edits keeps the text'); },
+function () { hash('#commission/me'); ok(/Your commission line/.test(txt('.cform .kicker')) && $('#c-commissionLine').value === '' && W.location.hash === '#commission/me', 'C-me: starts blank, nothing in the URL'); },
+function () { setv('#c-commissionLine', ''); setv('#cs-l-0', 'Jan 20 sale'); setv('#cs-a-0', '12'); ct(0, 'now'); ok(/No commission line/.test(txt('#crh')) && !/\$12/.test(msg()) && /whether commission/.test(msg()), 'C-me blank line: unknown, no dollar claim', txt('#crh') + ' | ' + msg()); },
+function () { setv('#c-commissionLine', '0'); ok(/Worth asking about \u00b7 \$12\.00/.test(txt('#crh')), 'C-me explicit $0: $12 worth asking', txt('#crh')); },
+function () { setv('#c-commissionLine', '2O'); ok(/Check the amounts/.test(txt('#crh')) && $$('#c-out .err').length === 1, 'C-me typo rejected, not guessed', txt('#c-out')); setv('#c-commissionLine', '12'); },
+function () { click('[data-c-act=sep][data-v="0"]'); ok(/aren\u2019t separated/.test(txt('#crh')) && /separate lines/.test(msg()), 'C-me one combined total: asks for a breakdown, no comparison', txt('#crh')); },
+function () { click('[data-c-act=sep][data-v="1"]'); setv('#c-commissionLine', '12'); click('[data-c-chk=overtime]'); },
+function () { ok(/doesn\u2019t check overtime/.test(txt('#c-out')) && /overtime rate/.test(msg()), 'C-me overtime: whole-paycheck answer withheld, overtime question added', txt('#c-out')); },
+function () { hash('#me'); ok(/before taxes and deductions/.test(txt('label[for=f-gross]')) && /I only have my deposit/.test(txt('.form')) && /check my commission line/i.test(txt('.form')) && $('#f-gross').value === '', 'hourly entry: gross says before taxes, deposit path and commission link present, no commission amount leaked into the hourly form'); ok(/Start with your pay stub and your shift times/.test(txt('.form')) && /Nothing you type leaves this page/.test(txt('.form')), 'entry says what is needed and that nothing leaves the page'); },
+// acceptance: Mon worked, Wed took, Fri unsure at $18.60, 30-minute deductions
+function () { setv('#f-ps', '2027-01-10'); setv('#f-pe', '2027-01-16'); setv('#f-rate', '18.60'); setv('#f-reg', '16.5'); setv('#f-gross', '306.90'); [1, 3, 5].forEach(function (n) { click($$('.chip')[n]); }); },
+function () { $$('.shift').forEach(function (s, i) { var id = $$('.shift input[type=time]')[i * 2].id.replace('s-i-', ''); setv('#s-i-' + id, '09:00'); setv('#s-o-' + id, '15:00'); setv('#s-s-' + id, 'memory'); }); click(byText('button', 'Compare with my stub')); },
+function () { var b = byText('button', 'Compare timecard') || byText('button', 'daily timecard'); if (b) click(b); },
+function () { $$('input[id^=pd-]').forEach(function (e) { setv('#' + e.id, '5.5'); }); $$('input[id^=dd-]').forEach(function (e) { setv('#' + e.id, '30'); }); var b = lastBtn('button', 'Compare'); if (b) click(b); log.push('after timecard: ' + txt('#rh') + ' | ' + txt('#qh')); },
+function () { click(byText('button.opt', 'I worked through it')); },
+function () { click(byText('button.opt', 'I took the break')); },
+function () { click(byText('button.opt', 'Not sure')); var m = $('#msg') ? $('#msg').value : ''; log.push('C1 result: ' + txt('#rh') + ' | ' + txt('.nums') + ' | ' + m.replace(/\n/g, ' / '));
+  ok(/\$9\.30/.test(txt('.n-sup')) && /\$9\.30/.test(txt('.n-open')), 'C1: $9.30 worth asking (Mon), $9.30 open (Fri)', txt('.nums'));
+  ok(/Jan 11/.test(m) && /Jan 15/.test(m) && !/Jan 13/.test(m), 'C1: draft asks about Monday, asks for Friday, leaves out explained Wednesday', m); },
+function () { var ch = $$('.checks li').filter(function (li) { return /Fri/.test(li.textContent); })[0]; if (ch) click(ch.querySelector('button')); },
+function () { click(byText('button.opt', 'I took the break')); var m = $('#msg') ? $('#msg').value : ''; log.push('C1 Friday took: ' + txt('#rh') + ' | ' + m.replace(/\n/g, ' / '));
+  ok(/Jan 11/.test(m) && !/Jan 15/.test(m) && !/Jan 13/.test(m), 'C1: Friday changed to took removes only Friday from the request', m); ok(/\$9\.30/.test(txt('.n-sup')), 'C1: Monday still $9.30 to ask about', txt('.nums')); }
+];
+F.onload = function () {
+  W = F.contentWindow; D = W.document; var i = 0;
+  (function next() { if (i >= steps.length) { document.getElementById('out').textContent = 'RESULT ' + pass + ' passed, ' + fail + ' failed\n' + log.join('\n'); return; }
+    try { steps[i](); } catch (e) { fail++; log.push('FAIL step ' + i + ' threw: ' + e.message); } i++; setTimeout(next, 120); })();
+};
+</script></body></html>

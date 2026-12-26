@@ -2,7 +2,7 @@
 
 A paycheck checker for hourly workers. It compares the hours you recorded with one pay stub, day by day, and works out which missing minutes are worth asking payroll about, which ones your own evidence explains, and which ones are still unknown. Then it drafts a short, dated question you can edit and send yourself.
 
-[Open Tally](https://ryandavid0909-sketch.github.io/Tally/) · [Run 275 browser checks](https://ryandavid0909-sketch.github.io/Tally/tests/) · [See all test results and limitations](tests/README.md)
+[Open Tally](https://ryandavid0909-sketch.github.io/Tally/) · [Run the browser checks](https://ryandavid0909-sketch.github.io/Tally/tests/) · [See all test results and limitations](tests/README.md)
 
 It runs entirely in your browser. There's no account, nothing is uploaded, and refreshing the page clears everything.
 
@@ -80,9 +80,10 @@ The payroll message is a draft that you copy and send yourself. The app never as
 
 ## Testing
 
-[Run all seven browser suites](https://ryandavid0909-sketch.github.io/Tally/tests/) or [inspect the scripts, results and known misses](tests/README.md).
+[Run all eight browser suites](https://ryandavid0909-sketch.github.io/Tally/tests/) or [inspect the scripts, results and known misses](tests/README.md).
 
-- 275 browser checks passed across the examples, personal entry, draft messages and responsive layouts. A separate 16 checks covered keyboard navigation, reduced motion and browser history.
+- 275 original browser checks passed across the examples, personal entry, draft messages and responsive layouts. A new eighth suite adds 23 checks for the commission check and fresh worker cases (298 in all).
+- 19 checks cover the commission logic separately from the engine. A separate 16 checks covered keyboard navigation, reduced motion and browser history.
 - 98 engine checks passed. The [engine replay](tests/run_engine.py) also runs schedule variants, two scoring rules on the same 7,220 synthetic cases, 1,000 later cases.
 - On the same 7,220 inputs, agreement with the two internal keys was 88.4% and 93.7%. The rules differ on how much evidence is enough. The [full run](tests/results/engine.txt) includes partial and unresolved cases.
 
@@ -92,9 +93,13 @@ These are development tests with fictional records. We have not measured how oft
 
 The page uses Geist and Geist Mono (latin subset), embedded in `index.html` and `methods.html` so the app needs no network. They are licensed under the SIL Open Font License 1.1; see `fonts/Geist-OFL.txt`. Earlier versions used Schibsted Grotesk, also under the OFL (`fonts/SchibstedGrotesk-OFL.txt`).
 
+## Optional commission check
+
+Some hourly jobs pay a small commission on sales. [The commission check](https://ryandavid0909-sketch.github.io/Tally/#commission) compares one commission line with the payouts you expect under your own plan, and says what to ask for. It is separate from the hourly engine and works in whole cents. It never adds or nets commission against hourly pay. It keeps a blank line distinct from $0. It names a missing sale only when payroll's complete, itemized list leaves out exactly that amount. When overtime is involved, it leaves the whole-paycheck answer open, because commission can change the overtime rate (29 CFR 778.117–778.120). It does not decide what your plan entitles you to.
+
 ## Limitations
 
-- Hourly gross pay only. It doesn't handle taxes, tips, salary, piece rate or commission.
+- The main check covers hourly gross pay only. It doesn't handle taxes, tips, salary or piece rate. Commission is limited to the optional one-line check above, which doesn't check overtime or the whole paycheck.
 - Federal weekly overtime only. State daily-overtime, meal-break and rounding rules are not modeled.
 - It never decides whether a law was broken. "Supported" means there's a reason to ask, not an amount legally owed.
 - Daylight-saving shifts are flagged, not adjusted.
