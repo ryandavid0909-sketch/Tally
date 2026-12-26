@@ -29,7 +29,7 @@ function () { ct(2, 'unknown'); var w = txt('#c-out'); ok(/The total matches\. T
   ok(/which pay period the Membership, Jan 15 commission on this check covers/.test(msg()) && !/Membership, Jan 15 commission was paid early/.test(msg()), 'unknown timing: the draft asks which period, not whether it was early', msg()); var s1 = surfaces(); ok(s1.ok, 'heading, sticky bar and screen-reader status agree', JSON.stringify(s1)); },
 function () { ct(1, 'later'); var w = txt('#c-out'); ok(!/equals the \$10\.00/.test(w) && /Your \$20\.00 commission line matches the listed sales/.test(w) && /weren\u2019t sure when Membership, Jan 15 would pay out/.test(w), 'unknown timing: no false "$20 equals $10"; the line matches the listed sales', w); var s2 = surfaces(); ok(s2.ok && s2.h === 'The line matches payroll\u2019s list', 'surfaces agree on the new heading', JSON.stringify(s2)); },
 function () { click('#cp-total'); },
-// B: the exact Codex case, through the example's own controls
+// B: the exact reviewed case, through the example's own controls
 function () { ct(2, 'later'); click('[data-c-act=item][data-v=yes]'); },
 function () { click('[data-c-listed="0"]'); },
 function () { click('[data-c-listed="2"]'); },
@@ -41,7 +41,7 @@ function () { click('[data-c-chk=complete]'); ok(/Ask for the full list/.test(tx
 function () { click('[data-c-listed="1"]'); ok(/don\u2019t add up/.test(txt('#crh')) && /add up to \$30\.00/.test(msg()) && !/agrees/.test(txt('#crh')), 'B: listed $30 vs $20 line: records conflict before any all-clear', txt('#crh')); },
 function () { click('#cp-sales'); ok(/The total matches\. The sales don\u2019t\./.test(txt('#crh')) && $('#cp-sales').getAttribute('aria-pressed') === 'true', 'B: one-click example scenario shows the matching-total case', txt('#crh')); },
 function () { click('#cp-total'); ok(/Ask when the rest pays out/.test(txt('#crh')), 'B: switching back restores the totals-only example', txt('#crh')); },
-// Codex case 1: one $20 sale, timing unknown, listed, complete
+// Reviewed case 1: one $20 sale, timing unknown, listed, complete
 function () { me4(); setf('#cs-a-0', '20'); ct(0, 'unknown'); },
 function () { click('[data-c-act=item][data-v=yes]'); },
 function () { ok(/Tick the sales/.test(txt('#crh')) && !/Nothing to ask/.test(txt('#cmsg')) && /Tick the sales on payroll\u2019s list/.test(txt('#cmsg')), 'waiting for ticks: an instruction, not "Nothing to ask"', txt('#cmsg')); click('[data-c-listed="0"]'); },

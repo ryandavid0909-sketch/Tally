@@ -1,0 +1,71 @@
+Tally release run, freeze candidate, December 26, 2026
+Code: the commit that adds this file. engine.js is unchanged since 9ec3a3f.
+Browser: Chrome/159.0.8154.113, headless, served over 127.0.0.1. Fictional inputs only.
+
+== Browser checks (nine suites, real page) ==
+flows: RESULT 46 passed, 0 failed
+edge: RESULT 5 passed, 0 failed
+final: RESULT 33 passed, 0 failed
+release: RESULT 51 passed, 0 failed
+home: RESULT 32 passed, 0 failed
+viewport: RESULT 39 passed, 0 failed
+tally: RESULT 69 passed, 0 failed
+commission: RESULT 23 passed, 0 failed
+evidence: RESULT 43 passed, 0 failed
+total: 341 passed, 0 failed
+
+== Hourly engine regressions (JavaScriptCore) ==
+regress_v3: regress_v3: 35 passed, 0 failed
+regress_final: regress_final: 13 passed, 0 failed
+checks_perday: Per-day controls with correct positive amount: 50/50
+adversarial_schedule: OK (no reassurance): notShown | No underpayment shown yet. The remaining difference (up to $16.48) is between your sched
+
+== Commission logic ==
+57 passed, 0 failed
+
+== Generated combinations (machine-generated, not user tests) ==
+66024 generated combinations, every property held
+
+== Mutation run ==
+real commission.js: 66024 generated combinations, every property held
+caught  says the line equals what is due now when an unknown-timing sale explains it -> 1 equality is true: 652 failing
+caught  describes an unknown-timing sale as expected later -> 2 unknown timing stays unknown: 544 failing
+caught  asks whether an unknown-timing sale was paid early -> 2 unknown timing stays unknown: 544 failing
+caught  says nothing to ask while waiting for ticks -> 4 no all-clear over conflicting or unfinished records: 2776 failing; 8 waiting is not reassurance: 2776 failin
+caught  names a missing sale from an incomplete list -> 3 no missing sale from an incomplete list: 1548 failing
+caught  ignores listed sales that do not add up to the line -> 1 equality is true: 13950 failing; 6 totals are consistent: 1124 failing; 4 no all-clear over conflicting or u
+caught  asks about the wrong amount -> 6 totals are consistent: 652 failing
+mutation run: every mutant caught
+
+== Manual browser interactions (scripted keyboard, history, motion) ==
+16 passed, 0 failed
+PASS every focused control on the landing shows a focus ring
+PASS the three marks are reachable by Tab
+PASS Shift+Tab back to a mark, Enter opens its record
+PASS Space closes it again
+PASS Enter on Worker B switches and keeps focus on the switch
+PASS reduced motion: 50 ms after the switch, B marks already sit at the shift end
+PASS reduced motion: the same three records are shown
+PASS Explore then Back returns to the landing
+PASS Forward returns to Example A
+PASS refresh on #a/compare shows the same result: Explained$0.00Supported$0.00Still open$24.72
+PASS refresh on #a/compare/all shows the same result: Explained$0.00Supported$24.72based on what you told usStill
+PASS refresh on #b/compare/all shows the same result: no nums: Nothing to ask payroll for
+PASS Back from B’s result to A’s shows A’s amounts, not B’s
+PASS the status region holds one announcement, not a pile-up
+PASS the wordmark returns home with an empty status region and one h1
+PASS no exceptions or console errors through all of the above
+
+== Layout ==
+collision sweep, 10 widths, both landing workers, #a, #b, #a/compare/all: TOTAL 0
+1280x720 landing: last half-hour strip ends at 667px (viewport 720)
+commission pages: the phone result bar overlays scrolling content by design; keyboard Tab through 69 stops at 320x568, 375x667 and 200% zoom found no focused control hidden or covered
+
+== Privacy and safety ==
+markup typed into fields ran: 0; storage after use: 0; numbers in the URL: none; refresh clears every field; network: engine.js and commission.js only, same origin; works from file://
+
+== Historical benchmark replay (unchanged engine) ==
+TOTAL {"n": 7220, "correct": 6384, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 400, "wrongAmount": 0, "determinations": 4926, "safeUnresolved": 544, "partial": 92, "abstainOK": 1750, "abstainNeeded": 1950}
+TOTAL {"n": 7220, "correct": 6765, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 472, "wrongAmount": 0, "determinations": 4926, "safeUnresolved": 91, "partial": 92, "abstainOK": 2203, "abstainNeeded": 2475}
+TOTAL {"n": 1000, "correct": 625, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 0, "wrongAmount": 0, "determinations": 709, "safeUnresolved": 91, "partial": 284, "abstainOK": 200, "abstainNeeded": 200}
+Replay complete. These are synthetic tests. See tests/README.md for limitations.

@@ -536,7 +536,7 @@ html:has(.go.ready){scroll-padding-bottom:110px}
 <div id="status" class="sr" role="status" aria-atomic="true"></div>
 <footer>
   <span>Runs in your browser. Nothing you enter is sent or saved.</span>
-  <span>Examples are fictional. Hourly gross pay only. Not legal advice.</span>
+  <span id="foot-scope">Examples are fictional. Hourly gross pay only. Not legal advice.</span>
   <a href="methods.html">How it works and its limits</a>
 </footer>
 <script src="engine.js"></script>
@@ -1503,6 +1503,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'print') { var t2 = $('#cmsg-t'), pm = $('#print-msg'); if (pm) pm.parentNode.removeChild(pm); if (t2) { pm = document.createElement('pre'); pm.id = 'print-msg'; pm.textContent = t2.value; t2.parentNode.insertBefore(pm, t2.nextSibling); } window.print(); }
 });
 function route() {
+  var fsc = $('#foot-scope'), raw0 = (location.hash || '').slice(1); if (fsc) fsc.textContent = /^commission/.test(raw0) ? 'Examples are fictional. Compares one commission line only. Not legal advice.' : 'Examples are fictional. Hourly gross pay only. Not legal advice.';
   var raw = (location.hash || '').slice(1), h = raw.split('/'), m = raw === '' || raw === 'home' ? 'home' : h[0] === 'b' ? 'b' : h[0] === 'me' ? 'me' : 'a';
   if (h[0] === 'commission') { if (replayBackup) { S[replayBackup.key] = replayBackup.session; replayBackup = null; } mode = 'c'; CX.cur = h[1] === 'me' ? 'me' : 'ex'; renderCommission(); window.scrollTo(0, 0); focusPage(); return; }
   if (replayBackup) { S[replayBackup.key] = replayBackup.session; replayBackup = null; }

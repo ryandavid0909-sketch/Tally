@@ -13,8 +13,8 @@ output{display:block;margin:18px 0;font-weight:650}span{font-variant-numeric:tab
 </style>
 <nav><a href="../">← Tally</a><a href="https://github.com/ryandavid0909-sketch/Tally/tree/main/tests">Code, logs and engine checks</a></nav>
 <h1>Run the browser checks</h1>
-<p>Eight suites exercise Tally with fictional paychecks. Keep this tab active while they run. Select a suite to open its full results separately.</p>
-<button id="start" type="button">Run 333 checks</button>
+<p>Nine suites exercise Tally with fictional paychecks. Keep this tab active while they run. Select a suite to open its full results separately.</p>
+<button id="start" type="button">Run 341 checks</button>
 <output id="status" role="status">Ready to test this browser.</output>
 <ul id="list"></ul>
 <small>These tests check interface behavior. They do not measure accuracy on real paychecks. The release logs are from Chrome. Results can differ by browser.</small>
@@ -25,7 +25,7 @@ const suites = [
  ['release',51,'Overtime and evidence'],['home',32,'Landing and navigation'],
  ['viewport',39,'Phone layout and focus'],['tally',69,'Hour strips and interactions'],
  ['commission',23,'Commission check and worker cases'],
- ['evidence',35,'Evidence consistency: malformed money, matching totals with different sales, stale ticks, breaks']
+ ['evidence',43,'Evidence consistency: malformed money, matching totals with different sales, stale ticks, breaks']
 ];
 const start = document.querySelector('#start'), summary = document.querySelector('#status');
 for (const item of suites) {
@@ -76,7 +76,7 @@ start.onclick = async () => {
     result.textContent = match[1]+' passed, '+match[2]+' failed';
   }
   start.disabled = false;
-  summary.textContent = passed+' of 333 passed. '+complete+' of 9 suites completed.';
+  summary.textContent = passed+' of 341 passed. '+complete+' of 9 suites completed.';
   start.focus({preventScroll:true});
 };
 </script>

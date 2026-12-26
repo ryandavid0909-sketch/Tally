@@ -17,7 +17,7 @@ var CARGS = typeof arguments !== 'undefined' ? arguments : [];
   ok(r.state === 'timing' && /when the commission for Membership/.test(r.requests.join(' ')), 'unknown: ask the date');
   r = T.check(base({ itemized: 'yes', complete: true, sales: [S('Paddle 1', '10.00', 'now', 1), S('Paddle 2', '10.00', 'now', 1), S('Membership', '10.00', 'now')] }));
   ok(r.state === 'ask' && r.named[0] === 'Membership' && r.askCents === 1000, 'complete list: membership named');
-  // money parsing: never reinterpret (Codex bug A)
+  // money parsing: never reinterpret (review bug A)
   [['10,00', 'period for cents'], ['1,2', 'period for cents'], ['1,,0', 'Commas only'], ['12,34.50', 'Commas only'], [',20', 'Commas only'], ['20,', 'Commas only'], ['10.005', 'two decimal'], ['-5', 'minus'], ['(5.00)', 'minus'], ['$-5', 'minus'], ['abc', 'digits only'], ['1e3', 'digits only'], ['10 00', 'digits only'], ['1000000', 'above'], ['1,000,000.00', 'above'], ['USD 10', 'digits only']].forEach(function (c) {
     var p = T.parseMoney(c[0]); ok(p.kind === 'invalid' && p.cents === null && new RegExp(c[1]).test(p.msg), 'rejects ' + c[0] + ' (' + p.msg + ')');
   });
@@ -33,7 +33,7 @@ var CARGS = typeof arguments !== 'undefined' ? arguments : [];
   r = T.check(base({ commissionLine: '2,0' })); ok(r.state === 'invalid' && r.errors[0].field === 'commissionLine', 'malformed line rejected');
   r = T.check(base({ commissionLine: '0', gross: '360.00' })); ok(r.state === 'ask' && r.askCents === 2000, 'explicit $0 line is a value, not blank');
   r = T.check(base({ commissionLine: '' })); ok(r.state === 'blank', 'blank line stays blank');
-  // matching totals, different sales (Codex bug B)
+  // matching totals, different sales (review bug B)
   var B = base({ itemized: 'yes', complete: true, sales: [S('Paddle, Jan 12', '10.00', 'now', 1), S('Paddle, Jan 14', '10.00', 'now'), S('Membership, Jan 15', '10.00', 'later', 1)] });
   r = T.check(B);
   ok(r.state === 'salesDiffer', 'bug B: totals match but sales differ (' + r.state + ')');
@@ -47,7 +47,7 @@ var CARGS = typeof arguments !== 'undefined' ? arguments : [];
   ok(r.state === 'conflict', 'listed $25 vs line $20: conflict, not agrees');
   r = T.check(base({ itemized: 'yes', complete: true, sales: [S('Paddle 1', '20.00', 'now')] }));
   ok(r.state === 'pickListed' && !r.requests.length, 'itemized with nothing ticked: no conclusion');
-  // stale evidence (Codex bug C): the logic reads only what is passed in
+  // stale evidence (review bug C): the logic reads only what is passed in
   var Cs = base({ itemized: 'yes', complete: true, sales: [S('Paddle 01', '20.00', 'now', 1)] });
   ok(T.check(Cs).state === 'agrees', 'bug C start: agrees');
   Cs.sales[0].amount = '25.00'; ok(T.check(Cs).state === 'conflict', 'bug C: $25 listed vs $20 line is a conflict');
