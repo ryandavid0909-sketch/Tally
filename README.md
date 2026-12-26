@@ -82,11 +82,11 @@ The payroll message is a draft that you copy and send yourself. The app never as
 
 [Run all nine browser suites](https://ryandavid0909-sketch.github.io/Tally/tests/) or [inspect the scripts, results and known misses](tests/README.md).
 
-- **Browser checks, 346 in nine suites.** These run in the real page and read what a worker sees.
+- **Browser checks, 349 in nine suites.** These run in the real page and read what a worker sees.
   - 275 original checks cover the examples, personal entry, draft messages and responsive layouts.
-  - 23 cover the commission check.
-  - 48 cover evidence consistency: malformed money, matching totals with different sales, unknown payout timing, stale ticks, blank vs 0 breaks, and the no-records shortcut.
-- **Commission logic checks, 57.** These run outside the browser, separately from the engine.
+  - 24 cover the commission check.
+  - 50 cover evidence consistency: malformed money, matching totals with different sales, unknown payout timing, stale ticks, blank vs 0 breaks, and the no-records shortcut.
+- **Commission logic checks, 58.** These run outside the browser, separately from the engine.
 - **Generated combinations, 66,024.** Machine-generated inputs ([commission_combos.js](tests/commission_combos.js)): one to three sales, every timing, listed or not, complete or not, blank, $0, lower, matching and higher lines, earlier periods and overtime. They are checked against properties computed from the inputs, such as "every stated equality is true" and "unknown timing is never called early". [A mutation run](tests/commission_mutation.py) confirms that each property fails when a known defect is put back. These are not user tests.
 - **Interaction checks, 16.** Keyboard navigation, reduced motion and browser history, run by hand-written scripts in a real browser.
 - **Engine checks, 98.** These passed. The [engine replay](tests/run_engine.py) also runs schedule variants, two scoring rules on the same 7,220 synthetic cases, 1,000 later cases.

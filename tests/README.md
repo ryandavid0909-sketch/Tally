@@ -1,6 +1,6 @@
 # How to verify Tally
 
-[Run the 346 browser checks](https://ryandavid0909-sketch.github.io/Tally/tests/) · [Try the two examples](https://ryandavid0909-sketch.github.io/Tally/) · [Read the engine results](results/engine.txt) · [Final release run](results/release.txt)
+[Run the 349 browser checks](https://ryandavid0909-sketch.github.io/Tally/tests/) · [Try the two examples](https://ryandavid0909-sketch.github.io/Tally/) · [Read the engine results](results/engine.txt) · [Final release run](results/release.txt)
 
 The records are fictional. These checks measure how Tally responds to specific inputs. No worker outcome, payroll correction or money recovered was measured. The project used AI assistance to build the engine, scenarios, tests and scoring rules. The cases were used during development.
 
@@ -8,9 +8,9 @@ The records are fictional. These checks measure how Tally responds to specific i
 
 | Kind | What it is | Count |
 |---|---|---:|
-| Browser checks | Scripts that drive the real page through its own buttons and fields and read what a worker sees | 346 in nine suites |
+| Browser checks | Scripts that drive the real page through its own buttons and fields and read what a worker sees | 349 in nine suites |
 | Hourly engine regressions | Fixed inputs with expected engine results, run outside the browser | 98 |
-| Commission logic regressions | Fixed inputs with expected results for `commission.js` | 57 |
+| Commission logic regressions | Fixed inputs with expected results for `commission.js` | 58 |
 | Generated combinations | Machine-generated commission inputs checked against properties computed from the inputs; not user tests | 66,024 |
 | Mutation run | Seven known defects put back into a copy of `commission.js`; the generated checks must catch each one | 7 of 7 caught |
 | Historical synthetic benchmark | Seeded generated hourly cases scored against two answer keys | 7,220 + 1,000 |
@@ -24,9 +24,9 @@ The final run on the freeze candidate is in [results/release.txt](results/releas
 | What ran | Observed result | Evidence |
 |---|---:|---|
 | Seven original browser suites | 275/275 | [Final run](results/release.txt); historical run on 9ec3a3f: [browser.txt](results/browser.txt) |
-| Commission check (`ui/commission.html`) | 23/23 | [Final run](results/release.txt) |
-| Evidence consistency (`ui/evidence.html`) | 48/48 | Regression checks for the Dec 26 reviews: malformed money, matching totals with different sales, unknown payout timing, stale ticks, waiting states, blank vs 0 breaks, the no-records shortcut. Each commission check here failed on an earlier candidate before its fix |
-| Commission logic (`jsc tests/commission_checks.js -- commission.js`) | 57/57 | Separate from the 98 engine checks |
+| Commission check (`ui/commission.html`) | 24/24 | [Final run](results/release.txt) |
+| Evidence consistency (`ui/evidence.html`) | 50/50 | Regression checks for the Dec 26 reviews: malformed money, matching totals with different sales, unknown payout timing, stale ticks, waiting states, blank vs 0 breaks, the no-records shortcut. Each commission check here failed on an earlier candidate before its fix |
+| Commission logic (`jsc tests/commission_checks.js -- commission.js`) | 58/58 | Separate from the 98 engine checks |
 | Generated combinations (`jsc tests/commission_combos.js -- commission.js`) | 66,024, every property held | Properties: stated equalities are true; unknown timing stays unknown; no missing sale from an incomplete list; no all-clear over conflicting or unfinished records; no unsupported amount in the draft; the amount to ask about is what is due now minus the line; waiting is not reassurance |
 | Mutation run (`python3 tests/commission_mutation.py`) | 7/7 defects caught | The generated checks fail on each known defect and pass on the real file |
 | Keyboard, reduced motion, history, refresh, deep links and console | 16/16 | [Final run](results/release.txt) |
@@ -38,7 +38,7 @@ The last two rows are separate from the 98. The schedule test also prints **0/50
 
 ### Browser checks
 
-Select **Run 346 checks** on the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/) and keep the tab active. Each suite also runs separately.
+Select **Run 349 checks** on the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/) and keep the tab active. Each suite also runs separately.
 
 | Suite | Checks |
 |---|---:|
@@ -49,8 +49,8 @@ Select **Run 346 checks** on the [test page](https://ryandavid0909-sketch.github
 | [Landing and navigation](https://ryandavid0909-sketch.github.io/Tally/tests/ui/home.html) | 32 |
 | [Phone layout and focus](https://ryandavid0909-sketch.github.io/Tally/tests/ui/viewport.html) | 39 |
 | [Half-hour strips, labels, motion states and layout](https://ryandavid0909-sketch.github.io/Tally/tests/ui/tally.html) | 69 |
-| [Commission check and worker cases](https://ryandavid0909-sketch.github.io/Tally/tests/ui/commission.html) | 23 |
-| [Evidence consistency](https://ryandavid0909-sketch.github.io/Tally/tests/ui/evidence.html) | 48 |
+| [Commission check and worker cases](https://ryandavid0909-sketch.github.io/Tally/tests/ui/commission.html) | 24 |
+| [Evidence consistency](https://ryandavid0909-sketch.github.io/Tally/tests/ui/evidence.html) | 50 |
 
 The suites inspect status text and focus. They do not establish screen-reader usability. The responsive tests emulate viewport sizes. No physical device test is implied. Most browser checks set field values from the script and fire the same input events a keystroke would; the commission defects were also reproduced and re-checked by typing into a real browser.
 

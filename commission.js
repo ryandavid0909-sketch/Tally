@@ -213,7 +213,7 @@
   function finish(out, inp) {
     if (inp.overtime) {
       out.overtime = true;
-      out.requests.push('This period included overtime. Could you confirm how commission was included in the overtime rate?');
+      out.requests.push('Could you confirm whether overtime applies to this pay period and, if so, how my commission was included in the overtime rate?');   // the box also covers "I don't know when my workweek starts": never assert overtime
       out.scope = 'Commission can change the overtime rate, including later adjustments, so Tally doesn\u2019t check overtime or the whole paycheck here. This compares the commission line only.';
     }
     return out;

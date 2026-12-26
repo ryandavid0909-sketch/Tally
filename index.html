@@ -317,7 +317,7 @@ main.is-home{max-width:none;padding:0}
 .hero .cta .btn.primary{background:var(--on-night);border-color:var(--on-night);color:var(--ink)}
 .hero .cta .btn.primary:hover{background:#fff}
 @media (max-width:520px){.hero{padding-top:16px}.hero .eyebrow{margin-bottom:8px}.hero .lede{font-size:15.5px;line-height:1.45}.hero .cta{gap:8px;margin-top:14px}.hero .cta .btn{flex:1 1 0;padding:10px 8px;min-height:48px;font-size:15.5px;white-space:nowrap}}
-.trust{margin:14px 0 0;font-size:13.5px;color:var(--on-night-3)}
+.trust{margin:14px 0 0;font-size:13.5px;color:var(--on-night-3)}.comm-link{margin:10px 0 0;font-size:14px;line-height:1.4}.comm-link a{color:var(--on-night-2);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}.comm-link a:hover{color:var(--on-night)}
 @media (max-width:520px){.hero .trust{display:none}}
 /* the demo: a strip of half hours in the night, evidence in the day */
 .demo{margin-top:36px}
@@ -1230,7 +1230,8 @@ function homeHTML() {
       '<div class="intro"><div><p class="eyebrow">For hourly workers</p><h1 id="home-h">Expected 21 hours. <span>Paid for 19\u00bd.</span></h1></div>' +
       '<div><p class="lede">Tally lines up your shifts with your pay stub and shows what\u2019s worth asking payroll about.</p>' +
       '<div class="cta"><a class="btn primary" href="#me">Check my paycheck</a><a class="btn" id="hero-ex" href="#' + demoW + '">Explore examples</a></div>' +
-      '<p class="trust">Runs in your browser. No account, nothing uploaded, nothing saved.</p></div></div>' +
+      '<p class="trust">Runs in your browser. No account, nothing uploaded, nothing saved.</p>' +
+      '<p class="comm-link"><a href="#commission" id="hero-comm">Earn commissions? See how Tally checks individual sales.</a></p></div></div>' +
       '<div class="demo" role="group" aria-labelledby="demo-h">' +
         '<div class="demo-head"><p class="dh-t"><b id="demo-h">Same pay stub, two fictional weeks</b><span>$16.48 an hour</span></p><div class="who">' + tabs + '</div>' +
           '<div class="answer' + (st.zero ? ' zero' : '') + '" id="demo-verdict" aria-live="polite" aria-atomic="true">' + verdictHTML(st) + '</div>' +

@@ -104,7 +104,11 @@ function () { hash('#me'); setv('#f-ps', '2026-11-29'); setv('#f-pe', '2026-12-1
 function () { $$('.shift').forEach(function (s, i) { var id = $$('.shift input[type=time]')[i * 2].id.replace('s-i-', ''); setv('#s-i-' + id, '09:00'); setv('#s-o-' + id, '17:00'); setv('#s-s-' + id, 'schedule'); }); click(byText('button', 'Compare with my stub')); },
 function () { var b = byText('button', 'can\u2019t see daily hours') || byText('button', "can't see daily hours"); if (b) click(b); log.push('no-records: ' + txt('#qh')); },
 function () { ok(!!$('#ev-none-all'), 'no records: one button answers every day at once', txt('#qh') + ' | ' + $$('button.cant').map(function (b) { return b.textContent; }).join(' / ')); if ($('#ev-none-all')) click('#ev-none-all'); },
-function () { ok(!byText('button', 'I don\u2019t have anything for'), 'no records: no more per-day "I don\u2019t have anything" questions after it', txt('#qh')); var m = $('#msg') ? $('#msg').value : ''; ok(/daily paid hours/.test(m) && !/owe/i.test(m), 'no records: the draft asks for the daily records and claims nothing', m); }
+function () { ok(!byText('button', 'I don\u2019t have anything for'), 'no records: no more per-day "I don\u2019t have anything" questions after it', txt('#qh')); var m = $('#msg') ? $('#msg').value : ''; ok(/daily paid hours/.test(m) && !/owe/i.test(m), 'no records: the draft asks for the daily records and claims nothing', m); },
+// landing: the commission example is one click away, without any personal entry
+function () { hash('#home'); },
+function () { var a = $('#hero-comm'); ok(!!a && /Earn commissions\? See how Tally checks individual sales\./.test(a.textContent) && a.getAttribute('href') === '#commission', 'landing: a commission link names the example', a ? a.outerHTML : 'none'); a.click(); },
+function () { ok(W.location.hash === '#commission' && /The total matches\. The sales don\u2019t\.|Ask when the rest pays out|commission/i.test(txt('#crh')) && !!$('#cp-sales'), 'landing link opens the fictional commission example', W.location.hash + ' | ' + txt('#crh')); },
 ];
 F.onload = function () {
   W = F.contentWindow; D = W.document; var i = 0;

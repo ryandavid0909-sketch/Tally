@@ -61,6 +61,7 @@ var CARGS = typeof arguments !== 'undefined' ? arguments : [];
   ok(T.check(base({ sales: [] })).state === 'nothing', 'no sales: nothing to compare');
   r = T.check(base({ sales: [S('Paddle', '10.00', 'now'), S('Paddle', '10.00', 'now')] })); ok(r.state === 'duplicate' && !r.requests.length, 'duplicate held');
   r = T.check(base({ overtime: true })); ok(r.overtime && /overtime rate/.test(r.requests.join(' ')), 'overtime adds a question');
+  ok(/whether overtime applies to this pay period and, if so,/.test(r.requests.join(' ')) && !/period included overtime/i.test(r.requests.join(' ')), 'overtime question is conditional: the worker may only be unsure of the workweek');
   r = T.check(base({ separate: false })); ok(r.state === 'unseparated', 'one total: no check');
   r = T.check(base({ gross: '390.00' })); ok(r.state === 'mismatch', 'lines that don\u2019t add up');
   r = T.check(base({ hourlyLine: '' })); ok(function () { return r.warnings.some(function (w) { return /didn\u2019t run/.test(w); }); }, 'missing hourly line: says the add-up check didn\u2019t run');
