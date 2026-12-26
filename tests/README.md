@@ -14,7 +14,7 @@ The records are fictional. These checks measure how Tally responds to specific i
 | Generated combinations | Machine-generated commission inputs checked against properties computed from the inputs; not user tests | 66,024 |
 | Mutation run | Seven known defects put back into a copy of `commission.js`; the generated checks must catch each one | 7 of 7 caught |
 | Historical synthetic benchmark | Seeded generated hourly cases scored against two answer keys | 7,220 + 1,000 |
-| Manual browser interactions | Keyboard, reduced motion, history, refresh and deep links, scripted by hand in a real browser | 16 |
+| Manual browser interactions | Keyboard, reduced motion, history, refresh and deep links, driven in a real browser by a local development script (not in this repository; results in results/release.txt) | 16 |
 | Human feedback | A few hourly workers looked at it informally. No study was run | none measured |
 
 ## Release evidence · production

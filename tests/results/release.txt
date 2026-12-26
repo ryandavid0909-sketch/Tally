@@ -1,5 +1,5 @@
 Tally release run, production, December 26, 2026
-Site: https://ryandavid0909-sketch.github.io/Tally/ serving commit b4b4261 (app files byte-identical to the repository). engine.js is unchanged since 9ec3a3f.
+Site: https://ryandavid0909-sketch.github.io/Tally/. The app files were deployed in commit b4b4261; later commits change only documentation and screenshots. The deployed app files are byte-identical to the repository. engine.js is unchanged since 9ec3a3f.
 Browser checks: fresh headless Chrome profiles (Chrome/159), against the live site. Command-line checks: a fresh clone of the public repository. Fictional inputs only.
 
 == Browser checks (nine suites, live site) ==

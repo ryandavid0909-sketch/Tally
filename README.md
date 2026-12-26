@@ -77,7 +77,7 @@ python3 tests/commission_mutation.py            # proves the generated checks ca
 | Commission logic regressions | 58/58 |
 | Generated commission combinations (machine-generated, not user tests) | 66,024, every property held |
 | Mutation run: seven known defects put back into a copy of `commission.js` | 7/7 caught |
-| Scripted keyboard, reduced-motion and history checks | 16/16 |
+| Scripted keyboard, reduced-motion and history checks (run with a local development script; the log is in release.txt) | 16/16 |
 | Seeded synthetic benchmark, 7,220 cases, two scoring keys | 6,384 and 6,765 full matches; 0 false accusations and 0 false reassurance |
 | Later synthetic cases, written after fixes | 625 of 1,000 full matches, 284 partial, 91 unresolved |
 
