@@ -13,7 +13,7 @@ It runs entirely in your browser. There's no account, nothing is uploaded, and r
 Two fictional workers are paid $16.48 an hour. Both expected $346.08 for the week. Both stubs say $321.36. Same 90 minutes, same $24.72.
 
 - **Example A** kept shift notes. When you compare the employer's daily timecard, the 90 minutes turn out to be three 30-minute break deductions, and the notes say the worker was short-staffed and didn't take those breaks. That's worth asking payroll about.
-- **Example B** wrote down the posted schedule. The same comparison shows the same three short days, but the worker's clock screenshots show they left 30 minutes early each time. Nothing is owed and there's nothing to ask.
+- **Example B** wrote down the posted schedule. The same comparison shows the same three short days, but the worker's clock screenshots show they left 30 minutes early each time. The clock records account for the full gap.
 
 Subtracting gives both workers the same answer. Missing Minutes gets them to different ones, and it shows the reason for each.
 
@@ -92,7 +92,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000/tests/ui/flows.html, edge.html, final.html, release.html
 ```
 
-They are 46 + 5 + 33 + 48 checks. A few more checks and a larger set of generated cases were run during development but aren't included here.
+They are 46 + 5 + 33 + 51 checks (135 total). A few more checks and a larger set of generated cases were run during development but aren't included here.
 
 ## Limitations
 

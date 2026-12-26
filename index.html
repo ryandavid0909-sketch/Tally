@@ -808,7 +808,11 @@ function route() {
       document.body.appendChild(b); b.click(); b.remove();
     });
   }
-  renderMain(); window.scrollTo(0, 0);
+  var current = renderMain();
+  // A hash change can restore another worker's completed session.
+  if (current && !current.invalid && $('#rh')) announce(current);
+  else $('#status').textContent = '';
+  window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
 route();

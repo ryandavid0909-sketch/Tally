@@ -27,6 +27,16 @@ function noContradiction(tag) {   // the headline, result card, draft and status
   ok(!bad, tag + ': no "matches" next to "depends on"', txt('main').slice(0, 300));
 }
 var scenarios = [
+ { name: 'Example switch keeps the live region in sync with the current worker', steps: [
+  function () { click('[data-act="compare"]'); },
+  function () { click('[data-act="notes-all"]'); },
+  function () { click('[data-act="switch"]'); },
+  function () { ok(/example B/i.test(txt('.kicker')) && !$('#rh') && !/24\.72|deductions worth/i.test(txt('#status')), 'fresh B drops A result', txt('#status')); click('[data-act="compare"]'); },
+  function () { click('[data-act="shots-all"]'); },
+  function () { click('[data-act="switch"]'); },
+  function () { ok(/example A/i.test(txt('.kicker')) && /Three deductions worth/.test(txt('#rh')) && /24\.72 supported/.test(txt('#status')), 'restored A announces the supported amount', txt('#status')); click('[data-act="switch"]'); },
+  function () { ok(/example B/i.test(txt('.kicker')) && /Nothing to ask/.test(txt('#rh')) && /Nothing to ask/.test(txt('#status')) && !/24\.72/.test(txt('#status')), 'restored B announces its own conclusion', txt('#status')); }
+ ] },
  { name: 'hash routes (the same hashchange handler Back and Forward fire; real Back is not tested inside an iframe)', steps: [
   function () { ok(/example A/i.test(txt('.kicker')), 'starts on Example A', txt('.kicker')); click('[data-act="switch"]'); },
   function () { ok(/example B/i.test(txt('.kicker')) && /#b/.test(W.location.hash), 'switch opens B', W.location.hash); W.location.hash = '#a'; },
