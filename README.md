@@ -8,7 +8,7 @@ It runs entirely in your browser. There's no account, nothing is uploaded, and r
 
 Tally was first published as Missing Minutes. The repository and the live-site address keep that name, so existing links still work.
 
-![Example A after comparing the daily timecard: Monday's deducted break is supported at $8.24, Wednesday and Friday are still open, and the next question shows what each answer would change.](screenshots/ex-a-compare-1280.png)
+![Example A after comparing the daily timecard: three 30-minute break deductions, and before you answer, each choice for Monday shows what it would change.](screenshots/ex-a-compare-1280.png)
 
 ## The $24.72 problem
 
@@ -27,8 +27,8 @@ Subtracting gives both workers the same answer. Tally gets them to different one
 
 | | |
 |---|---|
-| ![The landing page: both fictional workers expected $346.08 and were paid $321.36; Worker A's three deducted breaks are worth asking about.](screenshots/home-1280.png) | ![Example A after all three days: $24.72 worth asking payroll about, with the dates it rests on.](screenshots/ex-a-all-1280.png) |
-| ![Example B: the clock screenshots explain the gap, so there is nothing to ask payroll for.](screenshots/ex-b-all-1280.png) | ![Your own paycheck on a phone: the summary of what you've entered, with the gap between your shifts and the stub.](screenshots/me-entry-390.png) ![The draft message to payroll on a phone: it asks about Monday and says you're not sure about Friday.](screenshots/me-message-390.png) |
+| ![The landing page: both fictional workers expected $346.08 and were paid $321.36. For Worker A, three lit half hours are deducted breaks the notes say were worked: $24.72 worth asking payroll about.](screenshots/home-1280.png) | ![Example A after all three days: $24.72 worth asking payroll about, with the dates it rests on.](screenshots/ex-a-all-1280.png) |
+| ![Example B: the clock screenshots show the 90 minutes were scheduled, not worked, so there is nothing to ask payroll for.](screenshots/ex-b-all-1280.png) | ![Your own paycheck on a phone: the running summary of what you've entered, 1 h 30 min short of the stub.](screenshots/me-entry-390.png) ![The draft message to payroll on a phone: it asks about Monday and says you're not sure about Friday.](screenshots/me-message-390.png) |
 
 ## How the investigation works
 
