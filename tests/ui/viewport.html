@@ -107,6 +107,7 @@ var steps = [
     var h = txt('h1'), v = txt('#demo-verdict');
     ok(/Expected 21 hours/.test(h) && !/worked/i.test(h), 'headline stays true when Worker B is selected', h);
     ok(/\$0\.00/.test(v) && !/missing|short|underpaid|owed/i.test(v), 'B verdict does not call the explained gap missing money', v);
+    ok(/^Explained/.test(txt('#demo-verdict small')) && !/Supported|worth asking/i.test(v), 'B verdict label says explained, not supported', txt('#demo-verdict small'));
     ok($('.ledger .gap').classList.contains('settled') && /explained/.test(txt('.ledger .gap')) && /schedule/.test(txt('.ledger')), 'B ledger marks the difference as explained and names the schedule as the source', txt('.ledger'));
     ok($$('.hr .lab').filter(function (l) { return /Explained/.test(l.textContent); }).length === 3 && !/\$0\.00/.test(txt('#demo-rows')), 'B rows say Explained, not $0.00');
     ok(byText('main a', 'Explore examples').getAttribute('href') === '#b' && $('#demo-open').getAttribute('href') === '#b/compare/all', 'Explore examples and the full-check link both follow Worker B');

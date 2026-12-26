@@ -986,10 +986,10 @@ function squaresHTML(d) {
 function demoState(w) {
   var D = demoData(), n = D.days.filter(function (d) { return d.gap; }).length;
   return w === 'a'
-    ? { big: M(D.supA), zero: D.supA === 0, cls: 'sup', src: 'Notes',
+    ? { big: M(D.supA), zero: D.supA === 0, cls: 'sup', src: 'Notes', tag: 'Supported: worth asking payroll about',
         line: 'The timecard took a 30-minute break off ' + countText(n).toLowerCase() + ' shifts. The worker\u2019s notes say no break was taken, so the deductions are worth asking about.',
         lab: function (d) { return d.gap ? '<b>+' + M(d.supA) + '</b><span>break deducted</span>' : '<b class="okv">Matches</b><span>break taken</span>'; } }
-    : { big: M(D.owedB), zero: true, cls: 'expl', src: 'Schedule',
+    : { big: M(D.owedB), zero: true, cls: 'expl', src: 'Schedule', tag: 'Explained: nothing to ask payroll',
         line: 'Nothing to ask for. Clock screenshots show ' + countText(n).toLowerCase() + ' shifts ended 30 minutes before the posted schedule. The schedule was off, not the pay.',
         lab: function (d) { return d.gap ? '<b class="okv">Explained</b><span>left ' + d.earlyB + ' min early</span>' : '<b class="okv">Matches</b><span>break taken</span>'; } };
 }
@@ -1036,7 +1036,7 @@ function homeHTML() {
     '<section class="finale" aria-labelledby="h-go"><div><h2 id="h-go">Start with the stub. It takes a few minutes.</h2><p>You can stop and change anything along the way. Nothing is saved.</p></div><div class="cta"><a class="btn primary" href="#me">Check my paycheck</a><a class="btn quiet" href="#a">See an example first</a></div></section>' +
   '</div>';
 }
-function verdictHTML(st) { return '<span class="big">' + st.big + '</span><div><small>Supported: worth asking payroll about</small><p>' + st.line + '</p></div>'; }
+function verdictHTML(st) { return '<span class="big">' + st.big + '</span><div><small>' + st.tag + '</small><p>' + st.line + '</p></div>'; }
 function setDemo(w) {
   if (w === demoW) return;
   demoW = w; var st = demoState(w), D = demoData();
