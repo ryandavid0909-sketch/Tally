@@ -50,7 +50,8 @@ function () { ct(0, 'now'); click('[data-c-act=item][data-v=yes]'); },
 function () { click('[data-c-listed="0"]'); },
 function () { click('[data-c-chk=complete]'); ok(/agrees/.test(txt('#crh')), 'C: start: $20 sale listed, list complete, agrees', txt('#crh')); },
 function () { setf('#cs-a-0', '25'); ok(D.activeElement && D.activeElement.id === 'cs-a-0', 'C: focus stays in the amount field while typing');
-  ok($('[data-c-listed="0"]').checked && /don\u2019t add up/.test(txt('#crh')) && /\$25\.00/.test(txt('.cledger')), 'C: $25 listed vs $20 line: tick still shown and result is a conflict', txt('#crh')); },
+  ok($('[data-c-listed="0"]').checked && /don\u2019t add up/.test(txt('#crh')) && /\$25\.00/.test(txt('.cledger')), 'C: $25 listed vs $20 line: tick still shown and result is a conflict', txt('#crh'));
+  ok(/changed this amount after ticking it/.test(txt('.cledger')), 'C: an amount edited after its tick is flagged for re-checking', txt('.cledger')); },
 function () { setf('#cs-a-0', '20'); ok($('[data-c-listed="0"]').checked && /agrees/.test(txt('#crh')) && /Listedtotal\$20\.00/.test(txt('.cledger').replace(/\s/g, '')) && !/\$0\.00/.test(txt('.cledger')), 'C: back to $20: tick, ledger and result agree; no "$0 listed"', txt('.cledger')); },
 function () { click(byText('button', 'Add a sale')); setv('#cs-l-1', 'Membership 02'); setv('#cs-a-1', '10'); ct(1, 'now'); },
 function () { ok(/Ask about the Membership 02 commission \u00b7 \$10\.00/.test(txt('#crh')) && !$('[data-c-listed="1"]').checked, 'C: a new unticked sale is named from the complete list', txt('#crh')); click($$('[data-c-act=del]')[0]); },

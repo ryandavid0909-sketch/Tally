@@ -12,7 +12,7 @@ The application files are from [9ec3a3f](https://github.com/ryandavid0909-sketch
 |---|---:|---|
 | Seven original UI suites | 275/275 | [Detailed Chrome run](results/browser.txt) |
 | Commission check and worker cases (new suite, `ui/commission.html`) | 23/23 | Run from the test page |
-| Evidence consistency (new suite, `ui/evidence.html`) | 31/31 | Regression checks for the Dec 26 review: malformed money, matching totals with different sales, stale sale ticks, blank vs 0 breaks. 26 of them fail on the previous candidate (5c185a2) |
+| Evidence consistency (new suite, `ui/evidence.html`) | 32/32 | Regression checks for the Dec 26 review: malformed money, matching totals with different sales, stale sale ticks, blank vs 0 breaks. On the previous candidate (5c185a2) this suite gives 6 passed, 27 failed (one step throws, adding a failure) |
 | Commission logic (`commission_checks.js`, run with `jsc tests/commission_checks.js -- commission.js`) | 57/57 | Separate from the 98 engine checks. Replaces the earlier 21; 34 fail on 5c185a2 |
 | Keyboard, reduced motion, history, refresh, deep links and console | 16/16 | [Interaction log](results/interactions.txt) |
 | Layout at 10 widths, both landing states and six other views | 0 collisions in 80 views | [Measurements](results/layout.txt) |
@@ -24,7 +24,7 @@ The last two rows are separate from the 98. The schedule test also prints **0/50
 
 ### Browser checks
 
-Select **Run 329 checks** (275 original + 23 commission + 31 evidence) on the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/) and keep the tab active. Each suite also runs separately.
+Select **Run 330 checks** (275 original + 23 commission + 32 evidence) on the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/) and keep the tab active. Each suite also runs separately.
 
 | Suite | Checks |
 |---|---:|
