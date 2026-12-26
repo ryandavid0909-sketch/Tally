@@ -1400,7 +1400,7 @@ function cResultHTML(st) {
 function cDraftHTML(r) {
   var d = CX.draft[CX.cur], fresh;
   if (!r.requests.length) {   // nothing to ask now, but an edited message is never dropped silently
-    if (!(d && d.edited)) { CX.draft[CX.cur] = null; return '<section class="card" id="cmsg"><h3>Message to payroll</h3><p class="fine">Nothing to ask about this line.' + (r.laterCents ? ' Look for the later payout on a future check.' : '') + '</p></section>'; }
+    if (!(d && d.edited)) { CX.draft[CX.cur] = null; return '<section class="card" id="cmsg"><h3>Message to payroll</h3><p class="fine">' + (r.state === 'duplicate' ? 'Sort out the sale entered twice first. Tally won\u2019t draft a request until then.' : 'Nothing to ask about this line.') + (r.laterCents && r.state !== 'duplicate' ? ' Look for the later payout on a future check.' : '') + '</p></section>'; }
     if (!d.keepEmpty) { d.stale = true; d.fresh = ''; }
   } else {
     fresh = 'Hi,\n\n' + r.requests.join('\n') + '\n\nThank you.'; d = CX.draft[CX.cur] = d || { text: fresh, base: fresh, edited: false, stale: false }; d.keepEmpty = false;
