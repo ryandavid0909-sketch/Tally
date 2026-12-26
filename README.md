@@ -21,6 +21,13 @@ Subtracting gives both workers the same answer. Missing Minutes gets them to dif
 - Example B: https://ryandavid0909-sketch.github.io/missing-minutes/#b
 - Your own paycheck: https://ryandavid0909-sketch.github.io/missing-minutes/#me
 
+## Screens
+
+| | |
+|---|---|
+| ![The landing page: both fictional workers expected $346.08 and were paid $321.36; Worker A's three deducted breaks are worth asking about.](screenshots/home-1280.png) | ![Example A after all three days: $24.72 worth asking payroll about, with the dates it rests on.](screenshots/ex-a-all-1280.png) |
+| ![Example B: the clock screenshots explain the gap, so there is nothing to ask payroll for.](screenshots/ex-b-all-1280.png) | ![Your own paycheck on a phone: the summary of what you've entered, with the gap between your shifts and the stub.](screenshots/me-entry-390.png) ![The draft message to payroll on a phone: it asks about Monday and says you're not sure about Friday.](screenshots/me-message-390.png) |
+
 ## How the investigation works
 
 1. **Compare totals.** Your recorded time is priced at your stub's rate, with federal weekly overtime counted per workweek, in whole cents and whole minutes.
