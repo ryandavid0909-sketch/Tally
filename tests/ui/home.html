@@ -21,7 +21,8 @@ var E;
 var steps = [
   function () { W.onerror = function (m) { errors.push(m); };
     E = engine();
-    ok(/Worked 21 hours\./.test(txt('h1')) && /Paid for 19½/.test(txt('h1')), 'root shows the landing headline', txt('h1'));
+    // headline must be true for both fictional workers: B never worked 21 hours, so it may not say "Worked"
+    ok(/Expected 21 hours\./.test(txt('h1')) && /Paid for 19½/.test(txt('h1')) && !/worked/i.test(txt('h1')), 'root shows the landing headline, accurate for both workers', txt('h1'));
     ok($$('h1').length === 1, 'landing has one h1');
     var c = byText('main a', 'Check my paycheck'), x = byText('main a', 'Explore examples');
     ok(c && c.getAttribute('href') === '#me', 'primary action opens the personal check');
@@ -30,7 +31,7 @@ var steps = [
     ok(/hourly workers/i.test(txt('.hero')) && /no account/i.test(txt('.hero')), 'hero says who it is for and that nothing is uploaded');
     ok(/fictional/i.test(txt('.demo-head')), 'demo is labelled fictional');
     var led = txt('.ledger').replace(/\s/g, ''), o = E.a.observed;
-    ok(led.indexOf(E.M(o.expectedGross)) >= 0 && led.indexOf(E.M(o.stubGross)) >= 0 && led.indexOf(E.M(Math.abs(o.diffCents))) >= 0 && /Missing1:30/.test(led), 'ledger shows engine expected, paid and difference', led);
+    ok(led.indexOf(E.M(o.expectedGross)) >= 0 && led.indexOf(E.M(o.stubGross)) >= 0 && led.indexOf(E.M(Math.abs(o.diffCents))) >= 0 && /Difference\$24\.721h30m/.test(led) && !/Missing/.test(led), 'ledger shows engine expected, paid and difference (1h 30m), not "missing"', led);
     ok(E.M(o.expectedGross) === '$346.08' && E.M(o.stubGross) === '$321.36' && E.M(Math.abs(o.diffCents)) === '$24.72', 'engine values are the documented example');
     ok($('.who button[data-demo="a"]').getAttribute('aria-pressed') === 'true' && $('.who button[data-demo="b"]').getAttribute('aria-pressed') === 'false', 'Worker A selected first');
     ok(txt('#demo-verdict .big') === E.M(E.a.conclusion.supportedCents), 'A verdict equals engine supported amount', txt('#demo-verdict .big'));
@@ -60,13 +61,13 @@ var steps = [
     var home = $('a.brand'); ok(home && home.getAttribute('href') === '#home', 'brand link returns home'); home.click();
   },
   function () {
-    ok(/Worked 21 hours/.test(txt('h1')), '#home shows the landing');
+    ok(/Expected 21 hours/.test(txt('h1')), '#home shows the landing');
     ok(txt('#status') === '', 'home clears the live status');
     W.history.back();
   },
   function () { ok(/Where did 90 minutes go/.test(txt('h1')), 'Back from home returns to Example A', txt('h1')); W.location.hash = '#b/compare/all'; },
   function () { ok(/scheduled, not worked/.test(txt('h1')), '#b/compare/all deep link still works'); ok($$('.exnav .on').length === 1 && /Worker B/.test(txt('.exnav .on')), 'example switcher marks the current worker'); W.location.hash = ''; },
-  function () { ok(/Worked 21 hours/.test(txt('h1')), 'empty hash shows the landing'); ok(errors.length === 0, 'no script errors', errors.join(' | ')); }
+  function () { ok(/Expected 21 hours/.test(txt('h1')), 'empty hash shows the landing'); ok(errors.length === 0, 'no script errors', errors.join(' | ')); }
 ];
 F.onload = function () {
   W = F.contentWindow; D = W.document; var i = 0;

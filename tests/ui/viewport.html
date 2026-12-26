@@ -1,0 +1,110 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Missing Minutes viewport positions, focus and landing accuracy</title></head>
+<body><pre id="out">running</pre><iframe id="f" src="../../index.html#a" width="390" height="844"></iframe>
+<script>
+// Where things land on a real phone screen, not just whether anything overflows.
+// Regressions found by an independent run (Codex, 390x844): Compare timecard at 1066px, the first #me input at 909px,
+// a sticky submit shown before any input, and a landing headline that was untrue for Worker B.
+// Run: Chrome --headless --dump-dom http://localhost:PORT/tests/ui/viewport.html  (results appear in #out)
+var F = document.getElementById('f'), W, D, log = [], pass = 0, fail = 0, errors = [];
+function ok(c, name, extra) { if (c) pass++; else fail++; log.push((c ? 'PASS ' : 'FAIL ') + name + (c ? '' : ' | ' + (extra || ''))); }
+function $(s) { return D.querySelector(s); } function $$(s) { return Array.prototype.slice.call(D.querySelectorAll(s)); }
+function txt(s) { var e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+function byText(sel, t) { return $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; })[0]; }
+function box(e) { return e ? e.getBoundingClientRect() : { top: 1e9, bottom: 1e9, left: 0, right: 0, height: 0 }; }
+function fmt(e) { var b = box(e); return Math.round(b.top) + '-' + Math.round(b.bottom); }
+function size(w, h) { F.width = w; F.height = h; }
+function go(hash) { W.location.hash = hash; W.scrollTo(0, 0); }
+function setv(sel, v) { var e = $(sel); if (!e) throw Error('missing ' + sel); e.value = v; e.dispatchEvent(new W.Event('input', { bubbles: true })); e.dispatchEvent(new W.Event('change', { bubbles: true })); e.dispatchEvent(new W.FocusEvent('focusout', { bubbles: true })); }
+function focusables() { return $$('main a[href], main button, main input, main select, main textarea, main summary').filter(function (e) { return e.offsetParent !== null && !e.disabled; }); }
+var steps = [
+  function () { W.onerror = function (m) { errors.push(m); }; W.scrollTo(0, 0); },
+  // ---- examples: the one available action is on the first screen ----
+  function () {
+    var c = byText('main button', 'Compare timecard'), fold = W.innerHeight;
+    ok(W.innerWidth === 390 && fold === 844, 'phone viewport is 390x844', W.innerWidth + 'x' + fold);
+    ok(c && box(c).top <= 560 && box(c).bottom <= fold, 'Example A: Compare timecard is on the first screen (production 721px, first redesign 1066px)', fmt(c));
+    ok(box($('main h1')).bottom <= 300 && box($('.q')).top <= 320, 'Example A: headline then the question card come first', fmt($('main h1')) + ' / ' + fmt($('.q')));
+    var f = focusables(), ci = f.indexOf(c), ri = f.indexOf($('.row'));
+    ok(ci >= 0 && ri > ci, 'keyboard order reaches Compare timecard before the week rows', ci + ' vs ' + ri);
+    ok(!!$('.week') && box($('.week')).top > box(c).bottom, 'week chart is still on the page, below the action');
+    go('#b');
+  },
+  function () {
+    var c = byText('main button', 'Compare timecard');
+    ok(c && box(c).bottom <= W.innerHeight - 40, 'Example B: Compare timecard is on the first screen', fmt(c));
+    ok(D.activeElement === $('main h1'), 'route change moves focus to the new page heading', D.activeElement.tagName + '.' + D.activeElement.className);
+    size(375, 667); go('#a');
+  },
+  function () {
+    var c = byText('main button', 'Compare timecard');
+    ok(W.innerHeight === 667 && c && box(c).bottom <= 667, 'small phone 375x667: Compare timecard still visible without scrolling', fmt(c));
+    size(390, 844); c.click();
+  },
+  function () {
+    var h = $('#qh') || $('#rh'), st = txt('#status');
+    ok(h && D.activeElement === h, 'after Compare timecard, focus moves to the next question');
+    ok(h && st.indexOf(h.textContent.trim()) !== 0, 'status does not repeat the heading that focus just read', st);
+    go('#a/compare/all');
+  },
+  function () {
+    var rh = $('#rh');
+    ok(rh && box(rh).top < W.innerHeight - 120, 'Example A result: the conclusion is on the first screen', fmt(rh));
+    W.dispatchEvent(new W.Event('beforeprint'));
+    ok($('#print-msg') && $('#msg') && txt('#print-msg') === $('#msg').value.replace(/\s+/g, ' ').trim() && $('#print-msg').textContent.length > 100, 'the browser Print command prints the full payroll message');
+    ok(!$$('*').some(function (e) { var p = W.getComputedStyle(e).position; return (p === 'fixed' || p === 'sticky') && e.offsetParent !== null && box(e).bottom > 0 && box(e).top < W.innerHeight; }), 'nothing fixed or sticky covers the result on a phone');
+    go('#me');
+  },
+  // ---- personal check: the first field before any button ----
+  function () {
+    var ps = $('#f-ps'), sub = byText('main button', 'Compare with my stub'), go2 = $('.go');
+    ok(ps && box(ps).bottom <= 560, 'first input is on the first screen (first redesign 909px)', fmt(ps));
+    ok(box($('#f-rate')).bottom <= W.innerHeight, 'rate and hours fields are on the first screen too', fmt($('#f-rate')));
+    ok(sub && box(sub).top > box(ps).bottom && box(sub).top >= W.innerHeight, 'the submit button is not on screen before the first input', fmt(sub));
+    ok(go2 && W.getComputedStyle(go2).position !== 'sticky', 'submit bar is not sticky while required fields are empty');
+    ok(/Still needed: pay period dates, hourly rate, regular hours, gross pay and at least one shift/.test(txt('#needed')), 'what is still needed is said next to the button', txt('#needed'));
+    ok($('.gather') && !$('.gather').open, 'the checklist is one closed line, not a block of text');
+    ok(D.documentElement.scrollHeight <= 2200, 'empty form is shorter (first redesign 2545px)', D.documentElement.scrollHeight);
+    setv('#f-ps', '2027-01-10'); setv('#f-pe', '2027-01-16'); setv('#f-rate', '16.48'); setv('#f-reg', '19.5'); setv('#f-gross', '321.36');
+  },
+  function () { setv('#u-in', '16:00'); setv('#u-out', '21:00'); setv('#u-brk', ''); },
+  function () { byText('.chip', 'Mon').click(); },
+  function () {
+    var go2 = $('.go'), so = $('.sofar');
+    ok(!$('#needed'), 'the still-needed line goes away once the form is complete');
+    ok(go2 && go2.classList.contains('ready') && W.getComputedStyle(go2).position === 'sticky', 'submit becomes a sticky bar only once it can succeed');
+    ok(so && so.offsetParent !== null && /5h 00m/.test(txt('.sofar')), 'phone shows the live summary once complete', txt('.sofar'));
+    var SP = W.ShiftProof, inp = { rate: 16.48, payType: 'hourly', workweekStart: '', period: { start: '2027-01-10', end: '2027-01-16' }, recordSource: 'memory', shifts: [{ id: 'x', date: '2027-01-11', in: '16:00', out: '21:00', breakMin: 0, source: 'memory' }], stub: { regHours: 19.5, otHours: '', gross: 321.36 } };
+    var r = SP.investigate(inp, {});
+    ok(r.observed && r.observed.diffMin === 870 && /Paid 14 h 30 min more/.test(txt('.sofar .gapline')), 'live summary agrees with the engine (stub pays 14h 30m more than one 5h shift)', txt('.sofar .gapline'));
+    size(1440, 900);
+  },
+  function () {
+    var so = $('.sofar'), fs = $('main fieldset');
+    ok(so && so.offsetParent !== null && box(so).left > box(fs).right && box(so).top < 400, 'desktop: the live summary fills the right column next to the form', Math.round(box(so).left) + ' vs ' + Math.round(box(fs).right));
+    size(390, 844); go('#home');
+  },
+  // ---- landing: headline, numbers, destinations and announcements agree for both workers ----
+  function () {
+    var c = byText('main a', 'Check my paycheck'), x = byText('main a', 'Explore examples');
+    ok(c && x && box(c).bottom <= 844 && box(x).bottom <= 844, 'both landing actions are on the first screen', fmt(c) + ' / ' + fmt(x));
+    ok(x.getAttribute('href') === '#a', 'Explore examples opens the selected worker (A)');
+    $('.who button[data-demo="b"]').click();
+  },
+  function () {
+    var h = txt('h1'), v = txt('#demo-verdict');
+    ok(/Expected 21 hours/.test(h) && !/worked/i.test(h), 'headline stays true when Worker B is selected', h);
+    ok(/\$0\.00/.test(v) && !/missing|short|underpaid|owed/i.test(v), 'B verdict does not call the explained gap missing money', v);
+    ok($('.ledger .gap').classList.contains('settled') && /explained/.test(txt('.ledger .gap')) && /schedule/.test(txt('.ledger')), 'B ledger marks the difference as explained and names the schedule as the source', txt('.ledger'));
+    ok($$('.hr .lab').filter(function (l) { return /Explained/.test(l.textContent); }).length === 3 && !/\$0\.00/.test(txt('#demo-rows')), 'B rows say Explained, not $0.00');
+    ok(byText('main a', 'Explore examples').getAttribute('href') === '#b' && $('#demo-open').getAttribute('href') === '#b/compare/all', 'Explore examples and the full-check link both follow Worker B');
+    byText('main a', 'Explore examples').click();
+  },
+  function () { ok(/example B/i.test(txt('.kicker')), 'Explore examples lands on Worker B', txt('.kicker')); go('#home'); },
+  function () { ok(errors.length === 0, 'no script errors', errors.join(' | ')); }
+];
+F.onload = function () {
+  W = F.contentWindow; D = W.document; var i = 0;
+  (function next() { if (i >= steps.length) { document.getElementById('out').textContent = 'RESULT ' + pass + ' passed, ' + fail + ' failed\n' + log.join('\n'); return; }
+    try { steps[i](); } catch (e) { fail++; log.push('FAIL step ' + i + ' threw: ' + e.message); } i++; setTimeout(next, 250); })();
+};
+</script></body></html>

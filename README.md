@@ -89,10 +89,10 @@ Browser tests drive the real page through its own buttons and fields at phone wi
 
 ```
 python3 -m http.server 8000
-# then open http://localhost:8000/tests/ui/flows.html, edge.html, final.html, release.html, home.html
+# then open http://localhost:8000/tests/ui/flows.html, edge.html, final.html, release.html, home.html, viewport.html
 ```
 
-They are 46 + 5 + 33 + 51 + 32 checks (167 total). `home.html` covers the landing page, home navigation and the interactive example. A few more checks and a larger set of generated cases were run during development but aren't included here.
+They are 46 + 5 + 33 + 51 + 32 + 34 checks (201 total). `home.html` covers the landing page, home navigation and the interactive example. `viewport.html` checks where things land on a 390 × 844 and a 375 × 667 phone (the next action is on the first screen, the first form field comes before any submit button, nothing sticky covers a result, the browser Print command prints the whole message), focus after route changes, and that the landing copy stays accurate for both fictional workers. A few more checks and a larger set of generated cases were run during development but aren't included here.
 
 ## Typeface
 
