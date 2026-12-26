@@ -1,6 +1,6 @@
 # Sources
 
-Checked 2026-12-25. Each rule below is used by the engine only as a *reason to ask*, never as a legal conclusion. Missing Minutes does not decide whether a law was broken, does not assume any minimum wage, and uses only the rate printed on the user's stub.
+Checked 2026-12-25. Each rule below is used by the engine only as a *reason to ask*, never as a legal conclusion. Tally does not decide whether a law was broken, does not assume any minimum wage, and uses only the rate printed on the user's stub.
 
 | What the app relies on | Official source | How the app uses it |
 |---|---|---|

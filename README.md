@@ -1,10 +1,12 @@
-# Missing Minutes
+# Tally — Check your hourly paycheck
 
 A paycheck checker for hourly workers. It compares the hours you recorded with one pay stub, day by day, and works out which missing minutes are worth asking payroll about, which ones your own evidence explains, and which ones are still unknown. Then it drafts a short, dated question you can edit and send yourself.
 
 **Try it:** https://ryandavid0909-sketch.github.io/missing-minutes/
 
 It runs entirely in your browser. There's no account, nothing is uploaded, and refreshing the page clears everything.
+
+Tally was first published as Missing Minutes. The repository and the live-site address keep that name, so existing links still work.
 
 ![Example A after comparing the daily timecard: Monday's deducted break is supported at $8.24, Wednesday and Friday are still open, and the next question shows what each answer would change.](screenshots/ex-a-compare-1280.png)
 
@@ -15,7 +17,7 @@ Two fictional workers are paid $16.48 an hour. Both expected $346.08 for the wee
 - **Example A** kept shift notes. When you compare the employer's daily timecard, the 90 minutes turn out to be three 30-minute break deductions, and the notes say the worker was short-staffed and didn't take those breaks. That's worth asking payroll about.
 - **Example B** wrote down the posted schedule. The same comparison shows the same three short days, but the worker's clock screenshots show they left 30 minutes early each time. The clock records account for the full gap.
 
-Subtracting gives both workers the same answer. Missing Minutes gets them to different ones, and it shows the reason for each. The landing page lets you switch between the two workers and see both results, calculated by the same engine.
+Subtracting gives both workers the same answer. Tally gets them to different ones, and it shows the reason for each. The landing page draws the week as 42 half hours. Three of them aren't on the stub. For Worker A they sit inside the shift, where the timecard deducted a break. Switch to Worker B and they move to the end of the shift, where the clock shows an early departure. Each one opens the record behind it and the date it adds to the draft message. Every figure on the page comes from the same engine.
 
 - Example A: https://ryandavid0909-sketch.github.io/missing-minutes/#a
 - Example B: https://ryandavid0909-sketch.github.io/missing-minutes/#b
@@ -61,7 +63,7 @@ The previews are not estimates. Each one runs the same engine on a copy of your 
 ## Architecture
 
 - `engine.js`: a deterministic investigation engine in plain JavaScript (exported as `window.ShiftProof`, the project's working name). No randomness, no network, no AI. Same input, same output.
-- `index.html`: the whole interface (landing page, both examples and the personal check), in one file with inline CSS. The Schibsted Grotesk typeface is embedded in the file, so the page makes no external requests.
+- `index.html`: the whole interface (landing page, both examples and the personal check), in one file with inline CSS. The Geist and Geist Mono typefaces are embedded in the file, so the page makes no external requests.
 - `methods.html`: how it decides, what it does not do, and how it was tested.
 - `SOURCES.md`: the federal rules the engine relies on, with links (29 CFR 778.104, 785.19, 785.48; DOL Fact Sheet #21).
 
@@ -96,14 +98,14 @@ Browser tests drive the real page through its own buttons and fields at phone wi
 
 ```
 python3 -m http.server 8000
-# then open http://localhost:8000/tests/ui/flows.html, edge.html, final.html, release.html, home.html, viewport.html
+# then open http://localhost:8000/tests/ui/flows.html, edge.html, final.html, release.html, home.html, viewport.html, tally.html
 ```
 
-They are 46 + 5 + 33 + 51 + 32 + 39 checks (206 total). `home.html` covers the landing page, home navigation and the interactive example. `viewport.html` checks where things land on a 390 × 844 and a 375 × 667 phone (the next action is on the first screen, the first form field comes before any submit button, nothing sticky covers a result, the browser Print command prints the whole message), focus after route changes, typing into the form without losing your place, and that the landing copy stays accurate for both fictional workers. A few more checks and a larger set of generated cases were run during development but aren't included here.
+They are 46 + 5 + 33 + 51 + 32 + 39 + 38 checks (244 total). `home.html` covers the landing page, home navigation and the interactive example. `tally.html` checks the half-hour strip: the marks, cards, wires and dated draft agree with the engine for both workers, survive rapid switching, fit a phone, and the old name is gone from public screens. `viewport.html` checks where things land on a 390 × 844 and a 375 × 667 phone (the next action is on the first screen, the first form field comes before any submit button, nothing sticky covers a result, the browser Print command prints the whole message), focus after route changes, typing into the form without losing your place, and that the landing copy stays accurate for both fictional workers. A few more checks and a larger set of generated cases were run during development but aren't included here.
 
 ## Typeface
 
-The page uses Schibsted Grotesk (latin subset), embedded in `index.html` and `methods.html` so the app needs no network. It is licensed under the SIL Open Font License 1.1; see `fonts/SchibstedGrotesk-OFL.txt`.
+The page uses Geist and Geist Mono (latin subset), embedded in `index.html` and `methods.html` so the app needs no network. They are licensed under the SIL Open Font License 1.1; see `fonts/Geist-OFL.txt`. Earlier versions used Schibsted Grotesk, also under the OFL (`fonts/SchibstedGrotesk-OFL.txt`).
 
 ## Limitations
 
