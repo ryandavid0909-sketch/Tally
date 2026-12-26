@@ -43,7 +43,11 @@ r = C.check({ separate: true, commissionLine: '15', sales: [{ label: 'A', amount
 ok(r.state === 'ask' && r.askCents === 500 && !r.named.length, 'partial payment: $5 to ask about, no sale named');
 // duplicates warned, not silently merged
 r = C.check({ separate: true, commissionLine: '20', sales: [{ label: 'Paddle', amount: '10', timing: 'now' }, { label: 'Paddle', amount: '10', timing: 'now' }] });
-ok(r.state === 'agrees' && r.warnings.length === 1, 'duplicate entry: warned');
+ok(r.state === 'duplicate' && r.warnings.length === 1 && !r.requests.length && r.askCents === 0, 'duplicate entry: amounts and requests held until it is resolved');
+r = C.check({ separate: true, commissionLine: '20', sales: [{ label: 'Paddle', amount: '10', timing: 'now' }, { label: 'Paddle', amount: '10', timing: 'now' }, { label: 'Mug', amount: '10', timing: 'now' }] });
+ok(r.state === 'duplicate' && r.askCents === 0, 'duplicate plus a real gap: still no $ claim until the duplicate is resolved');
+r = C.check({ separate: true, commissionLine: '40', linePeriod: 'earlier', sales: [{ label: 'Jan 20 sale', amount: '40', timing: 'now' }] });
+ok(r.state === 'otherPeriod' && /earlier period/.test(all(r)) && r.state !== 'agrees', 'a line the stub marks as an earlier period is not called a match for this period');
 // bad input
 r = C.check({ separate: true, commissionLine: '2O.00', sales: [] }); ok(r.state === 'invalid', 'typo in an amount is rejected, not guessed');
 r = C.check({ separate: true, commissionLine: '20.005', sales: [] }); ok(r.state === 'invalid', 'fractions of a cent rejected');

@@ -31,8 +31,13 @@
     });
     sales.forEach(function (s) { if (s.c == null || isNaN(s.c)) out.errors.push({ field: 'sale:' + s.id, msg: 'Enter the commission you expect for \u201c' + s.label + '\u201d, like 10.00.' }); });
     if (out.errors.length) { out.state = 'invalid'; return out; }
-    var seen = {};
-    sales.forEach(function (s) { var k = s.label.toLowerCase() + '|' + s.c; if (seen[k]) out.warnings.push('\u201c' + s.label + '\u201d is listed twice with the same amount. Remove one if you entered it twice.'); seen[k] = 1; });
+    var seen = {}, dups = [];
+    sales.forEach(function (s) { var k = s.label.toLowerCase() + '|' + s.c; if (seen[k]) dups.push(s.label); seen[k] = 1; });
+    if (dups.length) {   // a possible double entry would double the expected amount: hold every amount and request until the worker resolves it
+      out.state = 'duplicate'; out.duplicates = dups;
+      out.warnings.push('\u201c' + dups.join('\u201d, \u201c') + '\u201d is listed twice with the same amount. Remove one if you entered it twice, or give each sale its own label (a date works) if they are different sales.');
+      return out;
+    }
 
     var now = sales.filter(function (s) { return s.timing === 'now'; }), later = sales.filter(function (s) { return s.timing === 'later'; }),
         unk = sales.filter(function (s) { return s.timing !== 'now' && s.timing !== 'later'; });
@@ -49,6 +54,12 @@
     if (line != null && hourly != null && gross != null && hourly + line !== gross) {
       out.state = 'mismatch'; out.mismatch = { hourly: hourly, line: line, gross: gross };
       out.requests.push('Could you send an earnings breakdown' + per + '? The hourly line (' + M(hourly) + ') and commission line (' + M(line) + ') don\u2019t add up to the gross pay (' + M(gross) + ') I see.');
+      return out;
+    }
+    if (line != null && inp.linePeriod === 'earlier') {   // the stub says this line pays an earlier period: it can't be compared with this period's sales
+      out.state = 'otherPeriod';
+      out.requests.push('Could you tell me which sales the ' + M(line) + ' commission line on this check covers? It looks like it\u2019s for an earlier period.');
+      if (sales.length) out.requests.push('Could you also confirm when the commission for ' + list(sales.map(function (s) { return s.label; })) + per + ' pays out?');
       return out;
     }
     if (line == null) {

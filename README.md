@@ -83,7 +83,7 @@ The payroll message is a draft that you copy and send yourself. The app never as
 [Run all eight browser suites](https://ryandavid0909-sketch.github.io/Tally/tests/) or [inspect the scripts, results and known misses](tests/README.md).
 
 - 275 original browser checks passed across the examples, personal entry, draft messages and responsive layouts. A new eighth suite adds 23 checks for the commission check and fresh worker cases (298 in all).
-- 19 checks cover the commission logic separately from the engine. A separate 16 checks covered keyboard navigation, reduced motion and browser history.
+- 21 checks cover the commission logic separately from the engine. A separate 16 checks covered keyboard navigation, reduced motion and browser history.
 - 98 engine checks passed. The [engine replay](tests/run_engine.py) also runs schedule variants, two scoring rules on the same 7,220 synthetic cases, 1,000 later cases.
 - On the same 7,220 inputs, agreement with the two internal keys was 88.4% and 93.7%. The rules differ on how much evidence is enough. The [full run](tests/results/engine.txt) includes partial and unresolved cases.
 
