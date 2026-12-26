@@ -479,6 +479,38 @@ html:has(.go.ready){scroll-padding-bottom:110px}
 .card,#msgbox{box-shadow:none;border:1px solid #999}.result{border-top:3px solid #000}
 .track::after{background:repeating-linear-gradient(90deg,transparent 0 calc(100% / (var(--hours) * 2) - var(--gap)),#fff calc(100% / (var(--hours) * 2) - var(--gap)) calc(100% / (var(--hours) * 2)))}
 .seg.sup,.legend .k-sup,.bar,.legend i,.nums small::before,.reasons li::before{-webkit-print-color-adjust:exact;print-color-adjust:exact}#msgbox{border:1px solid #000}}
+
+/* final pass: more air in the landing's middle; verdict and reason first, numbers quieter */
+@media (min-width:1000px){
+  .demo{margin-top:72px}
+  .demo-head{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t t" "who ans" ". led";column-gap:48px;row-gap:18px;align-items:start}
+  .demo-head .who{margin-top:4px}
+  .demo-head .ledger{align-self:start;margin:2px 0 0;padding-top:14px;border-top:1px solid var(--night-line);justify-content:flex-start;max-width:640px}
+  .demo-head .ledger div:first-child{padding-left:0}
+  .answer .big{font-size:52px}
+  .answer .vw{font-size:16px;max-width:52ch;margin-top:10px;color:var(--on-night)}
+  .answer .vw .more{color:var(--on-night-2)}
+  .key{margin-top:44px}
+  .hours{margin-top:22px}
+}
+@media (min-width:1000px) and (max-height:800px){.demo{margin-top:40px}.key{margin-top:26px}.answer .big{font-size:46px}.demo-head{row-gap:14px}}
+.dh-t span::before{content:"\00b7";margin-right:10px;color:var(--on-night-3)}
+.key .kc{color:var(--on-night-3)}
+@media (max-width:999px){.demo{margin-top:40px}}
+@media (max-width:640px){
+  .dh-t{font-size:13.5px}
+  .answer .vw{font-size:14.5px;color:var(--on-night)}
+  .key .kc,.key .k-sel{display:none}
+  .key{row-gap:4px}
+  .hr .lab span{display:none}
+  .hr .lab:not(.ex) b,.hr .lab b.okv{font-size:13px}
+}
+@media (max-width:520px){.demo{margin-top:30px}.dh-t span::before{display:none}}
+
+.form .privacy{margin:6px 0 0;font-size:14px;color:var(--ink-2)}
+.deposit{margin-top:8px}.deposit .depmsg{margin:8px 0;padding:10px 12px;border:1px solid var(--hair);border-radius:10px;background:var(--surface);font-size:14.5px;line-height:1.5}
+.basis .math{display:block;font-family:var(--mono);font-size:13px;color:var(--ink-2);margin-top:2px}
+.mv{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.mv .btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -661,12 +693,15 @@ function basisHTML(r) {
     var rec = 'Timecard: paid ' + SP._internal.hrs(d.paid) + ' h' + (d.deduction ? ', ' + d.deduction + '-minute deduction' : '') + '. Times from ' + SRCW[d.source] + '.';
     var said = t ? 'You said: ' + TOOK[t] + '.' : (ev['proof:' + id] ? 'Your proof bounds the time.' : '');
     var unk = brk && brk.state === 'open' ? (t === 'unsure' ? 'Whether you took the break.' : 'Not answered yet.') : (tm && tm.open > 0 ? 'Exactly when you started or left.' : (brk && brk.state === 'supported' ? 'Payroll may have no break punch that confirms it.' : ''));
-    return '<li><b>' + esc(d.label) + '</b> \u2014 ' + esc(amt) + '<br><span class="fine">' + esc(rec) + (said ? ' ' + esc(said) : '') + (unk ? ' Still unknown: ' + esc(unk) : '') + '</span></li>';
+    var rt = parseFloat(inputOf().rate), math = '';
+    if (d.supCents > 0 && brk && rt > 0 && !(+((inputOf().stub || {}).otHours) > 0) && !inputOf().rateChange && Math.round(d.sup / 60 * rt * 100) === d.supCents) math = '<span class="math">' + d.sup + ' min = ' + (+(d.sup / 60).toFixed(2)) + ' h \u00d7 ' + M(Math.round(rt * 100)) + ' = ' + M(d.supCents) + '</span>';
+    return '<li><b>' + esc(d.label) + '</b> \u2014 ' + esc(amt) + math + '<br><span class="fine">' + esc(rec) + (said ? ' ' + esc(said) : '') + (unk ? ' Still unknown: ' + esc(unk) : '') + '</span></li>';
   }).join('');
-  return rows ? '<details class="expl basis"><summary>What each amount rests on</summary><ul class="reasons plain">' + rows + '</ul></details>' : '';
+  return rows ? '<details class="expl basis"><summary>Show the math: what each amount rests on</summary>' + (r.observed && r.ledger.days.some(function (d) { return d.supCents > 0; }) && r.ledger.days.some(function (d) { return d.openCents > 0 || d.explCents > 0; }) ? '<p class="fine">The whole difference is ' + M(Math.abs(r.observed.diffCents)) + '. Only the amounts marked \u201cto ask about\u201d are supported.</p>' : '') + '<ul class="reasons plain">' + rows + '</ul></details>' : '';
 }
 function noDaily(r) { var c = r.conclusion; return !r.ledger && sess().ev.dailyPaid === 'unavailable' && (c.type === 'unresolved' || c.type === 'calculated') && r.observed.diffMin < 0; }
-function resultHTML(r) {
+function resultHTML(r) { return resultHTML0(r).replace(/This rests on your account that you worked through/g, 'This is based on what you told us: that you worked through'); }
+function resultHTML0(r) {
   if (r.ww && !r._wwDone) { r._wwDone = true; return wwHTML(r) + resultHTML(r); }
   var c = r.conclusion, o = r.observed, cls = 'r-open';
   if (c.type === 'noGap' || (c.type === 'supported' && !(c.owedCents > 3))) cls = 'r-ok'; else if (c.type === 'supported') cls = 'r-sup';
@@ -679,7 +714,7 @@ function resultHTML(r) {
   if (sup > 0 && r.ledger) {   // supported only because the worker says so: say that on the figure itself
     var evS = sess().ev, sd = r.ledger.days.filter(function (d) { return d.supCents > 0; });
     if (sd.length && sd.every(function (d) { var sx = r.ctx.shifts[d.k], id = sx.id != null ? sx.id : d.k; return evS['took:' + id] === 'worked' && !evS['proof:' + id]; }))
-      nums = nums.replace(/(<div class="n-sup"><small>Supported<\/small><b>[^<]*<\/b>)/, '$1<i class="acct">on your account</i>');
+      nums = nums.replace(/(<div class="n-sup"><small>Supported<\/small><b>[^<]*<\/b>)/, '$1<i class="acct">based on what you told us</i>');
   }
   if (c.type === 'workweek') {
     var ww = r.workweek, est = ww.worstShortCents - ww.firmCents;
@@ -750,7 +785,7 @@ function questionHTML(r) {
     var note = ex && ex.notes && ex.notes[sh.id] ? '<div class="doc"><b>Shift notes, ' + dn + ' (fictional)</b>\u201c' + esc(ex.notes[sh.id]) + '\u201d</div>' : '';
     var allNotes = ex && ex.notes ? r.ledger.days.filter(function (x) { return x.needs.some(function (n) { return /^took:/.test(n); }) && ex.notes[x.id]; }) : [];
     var pv = previewTook(r, key), LBL = { worked: dn + ': worked through the break', took: dn + ': took the break', unsure: dn + ': not sure about the break' };
-    if (pv) body = note + '<p class="pvhead" id="wwc"><b>What would change this?</b> Each answer shows its result first. Nothing changes until you choose.</p><div class="choice opts" role="group" aria-labelledby="wwc">' + pv.map(function (p) {
+    if (pv) body = note + '<p class="pvhead" id="wwc"><b>What would change this?</b> Choose what happened, even if you\u2019re unsure. Each answer shows its result first; nothing changes until you choose.</p><div class="choice opts" role="group" aria-labelledby="wwc">' + pv.map(function (p) {
         return '<button class="btn opt" data-act="ans" data-k="' + key + '" data-v="' + p.v + '" data-l="' + esc(LBL[p.v]) + '" data-preview-sup="' + p.sup + '" data-preview-open="' + p.open + '"><span>' + p.label + '</span><small>' + esc(previewLine(p)) + '</small></button>'; }).join('') + '</div>' +
       '<p class="fine" style="margin-top:8px">A break punch or your own notes from ' + dn + ' would settle this. If the deduction is automatic, payroll\u2019s records may not show whether you worked through it.</p>';
     else body = note + '<p class="fine" style="margin:8px 0 0">' + (r.ww && r.ww.matters ? 'Choose your workweek start above to see what each answer would change.' : 'Tally can\u2019t show the effect of each answer here yet, because other parts of this week are still open.') + '</p><div class="choice three"><button class="btn" data-act="ans" data-k="' + key + '" data-v="worked" data-l="' + dn + ': worked through the break">I worked through it</button>' +
@@ -841,13 +876,18 @@ function messageHTML(r) {
   if (!r.discrepancy) return '';
   var msg = r.message || '';
   if (!msg) return '<section class="card" id="msgbox"><h3>Message to payroll</h3><p class="fine">' + (r.ledger && !r.ledger.days.some(function (d) { return d.sup > 0 || d.open > 0; }) ? 'No correction to ask for: your answers explain every difference.' : 'Nothing specific to ask payroll yet. ' + (r.ww && r.ww.matters ? 'First find out which day your workweek starts (above).' : 'Answer the open question above, or ask payroll for your punch report for this period.')) + '</p></section>';
+  var mv = sess().mv || 'full', couldL = msg.split('\n').filter(function (l) { return /^Could (you|I) /.test(l); }), hasOpen = (r.conclusion.openCents || 0) > 0 || r.conclusion.type === 'partial' || r.conclusion.type === 'unresolved';
+  if (couldL.length && mv !== 'full') { var per = (/^Hi, I have a question about my pay for ([^.]+)\./m.exec(msg) || [])[1];
+    var ls = mv === 'records' ? couldL.map(function (l) { var m2 = /^Could you check the (.+?) on ([^?(]+?)(?: \([^)]*\))?\?/.exec(l); return m2 ? 'Could I see the record behind the ' + m2[1] + ' on ' + m2[2] + '?' : l; }) : couldL;
+    msg = 'Hi' + (per ? ', about my pay for ' + per + ':' : ',') + '\n\n' + ls.join('\n') + '\n\nThank you.'; }
+  var mvBar = couldL.length ? '<div class="mv" role="group" aria-label="Message length">' + [['full', 'Full message'], ['short', 'Short question']].concat(hasOpen ? [['records', 'Ask for records only']] : []).map(function (o) { return '<button type="button" class="btn small' + (mv === o[0] ? ' on' : '') + '" data-act="mv" data-v="' + o[0] + '" aria-pressed="' + (mv === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' : '';
   r = Object.create(r); r.message = msg;
   // the draft follows the evidence; once the worker has edited it, a change of evidence never overwrites their words silently
-  var d = draftFor(), key = JSON.stringify(sess().ev) + JSON.stringify(inputOf());
+  var d = draftFor(), key = JSON.stringify(sess().ev) + JSON.stringify(inputOf()) + mv;
   if (d.key !== key) { d.key = key; d.undo = null; if (d.edited && d.text !== r.message) { d.stale = true; d.fresh = r.message; } else { d.text = d.base = r.message; d.edited = d.stale = false; } }
   var undoBox = d.undo != null ? '<div class="notice" id="undo-note" role="status" style="margin:8px 0">The message now matches your answers. <button class="btn small" data-act="draft-undo">Bring back my edits</button></div>' : '';
   var staleBox = d.stale ? '<div class="notice" id="stale-note" role="alert" style="margin:8px 0"><b>Your answers changed after you edited this message.</b> It may describe the old answers. <div class="actions" style="margin-top:6px"><button class="btn small primary" data-act="draft-fresh">Use the updated message</button><button class="btn small" data-act="draft-keep">Keep my edits</button></div></div>' : '';
-  return '<details class="card" id="msgbox"' + (r.conclusion.type === 'supported' || r.conclusion.type === 'partial' || r.conclusion.type === 'workweek' || noDaily(r) || d.stale || d.edited || d.undo != null ? ' open' : '') + '><summary>Message to payroll</summary><p class="fine" style="margin-top:4px">Edit it, then copy it into an email or your pay portal. Tally never sends anything.</p>' +
+  return '<details class="card" id="msgbox"' + (r.conclusion.type === 'supported' || r.conclusion.type === 'partial' || r.conclusion.type === 'workweek' || noDaily(r) || d.stale || d.edited || d.undo != null ? ' open' : '') + '><summary>Message to payroll</summary><p class="fine" style="margin-top:4px">Edit it, then copy it into an email or your pay portal. Tally never sends anything. You can also just keep the numbers and not send anything.</p>' + mvBar +
     staleBox + undoBox + '<div class="msg-meta" aria-hidden="true"><span>To: your payroll or HR contact</span><span>Draft, editable</span></div><label for="msg" class="sr">Message to payroll</label><textarea id="msg"' + (/\[your name\]/.test(d.text) ? ' aria-describedby="msg-name"' : '') + '>' + esc(d.text) + '</textarea>' + (/\[your name\]/.test(d.text) ? '<p class="fine" id="msg-name" style="margin:6px 0 0">Replace [your name] before you send it.</p>' : '') + '<div class="actions"><button class="btn primary" data-act="copy"' + (d.stale ? ' aria-disabled="true" aria-describedby="stale-note"' : '') + '>Copy message</button><button class="btn" data-act="print">Print summary</button></div><p class="fine" id="copied" role="status" aria-live="polite"></p></details>';
 }
 
@@ -863,7 +903,7 @@ function entryHTML() {
   var fe = function (f) { return ef[f] ? '<p class="err" id="' + fid(f) + '">' + esc(ef[f].join(' ')) + '</p>' : ''; };
   var inv = function (f) { return ef[f] ? ' aria-invalid="true" aria-describedby="' + fid(f) + '"' : ''; };
   var dates = periodDates(inp.period), used = {}; inp.shifts.forEach(function (s) { used[s.date] = 1; });
-  var h = '<div class="form"><div><p class="kicker">Your paycheck \u00b7 stays on this device</p><h1>Where did your missing minutes go?</h1><p class="sub">Enter one pay stub and the shifts it covers. Nothing is saved: refreshing the page clears it.</p></div>';
+  var h = '<div class="form"><div><p class="kicker">Your paycheck \u00b7 stays on this device</p><h1>Where did your missing minutes go?</h1><p class="sub">Start with your pay stub and your shift times. You can ask for the timecard later.</p><p class="privacy">Nothing you type leaves this page or is saved. Refreshing clears it.</p></div>';
   if (me.notice) h += '<p class="notice" role="note">' + esc(me.notice) + '</p>';
   function errTarget(e) {
     var f=e.field, map={period:inp.period.start?'f-pe':'f-ps',rate:'f-rate',rateChange:/date/.test(e.msg)?'f-rcd':'f-rcr','stub.regHours':'f-reg','stub.gross':'f-gross','stub.otHours':'f-ot','stub.net':'f-net',shifts:'add-shift',payType:'f-pt'};
@@ -878,9 +918,10 @@ function entryHTML() {
     '<div><label for="f-pe">Pay period ends</label><input type="date" id="f-pe" data-f="period.end" value="' + esc(inp.period.end) + '"' + inv('period') + '></div>' +
     '<div><label for="f-rate">Hourly rate</label><input type="text" inputmode="decimal" id="f-rate" data-f="rate" placeholder="e.g. 16.48" value="' + esc(inp.rate) + '"' + inv('rate') + '></div>' +
     '<div><label for="f-reg">Regular hours on stub</label><input type="text" inputmode="decimal" id="f-reg" data-f="stub.regHours" placeholder="e.g. 19.5" value="' + esc(st.regHours) + '"' + inv('stub.regHours') + '></div>' +
-    '<div><label for="f-gross">Gross pay on stub</label><input type="text" inputmode="decimal" id="f-gross" data-f="stub.gross" placeholder="e.g. 321.36" value="' + esc(st.gross) + '"' + inv('stub.gross') + '></div>' +
+    '<div><label for="f-gross">Gross pay on stub <small>before taxes and deductions</small></label><input type="text" inputmode="decimal" id="f-gross" data-f="stub.gross" placeholder="e.g. 321.36" value="' + esc(st.gross) + '"' + inv('stub.gross') + '></div>' +
     '<div><label for="f-ot">Overtime hours <small>if any</small></label><input type="text" inputmode="decimal" id="f-ot" data-f="stub.otHours" placeholder="0" value="' + esc(st.otHours) + '"' + inv('stub.otHours') + '></div>' +
-    '</div><p class="hint">Gross pay is before taxes. Hours can be decimals (19.5) or hours and minutes (19:30).</p>' +
+    '</div><p class="hint">Hours can be decimals (19.5) or hours and minutes (19:30).</p>' +
+    '<details class="deposit"><summary>I only have my deposit</summary><p class="fine">A deposit is take-home pay, after taxes and deductions, so it can\u2019t show whether your hours were paid. Ask for the pay stub (also called an earnings statement) first. You can copy this:</p><p class="depmsg" id="depmsg">Hi, could you send me the pay stub (earnings statement) for my most recent paycheck? I\u2019d like to check my hours and gross pay. Thank you.</p><div class="actions"><button type="button" class="btn small" data-act="copy-dep">Copy request</button></div><p class="fine" id="dep-copied" role="status" aria-live="polite"></p></details>' +
     '<details class="more"' + (st.net || inp.workweekStart !== '' || ef['stub.net'] ? ' open' : '') + '><summary>Take-home pay and workweek start <small>optional</small></summary><div class="grid2" style="margin-top:8px">' +
     '<div><label for="f-net">Take-home <small>optional</small></label><input type="text" inputmode="decimal" id="f-net" data-f="stub.net" value="' + esc(st.net) + '"' + inv('stub.net') + '></div>' +
     '<div><label for="f-ww">Workweek starts</label><select id="f-ww" data-f="workweekStart"><option value=""' + (inp.workweekStart === '' ? ' selected' : '') + '>I don\u2019t know</option>' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(function (n, i) { return '<option value="' + i + '"' + (inp.workweekStart !== '' && +inp.workweekStart === i ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div></div>' +
@@ -896,7 +937,7 @@ function entryHTML() {
   if (me.undoSnap) h += '<p class="notice" role="status">' + esc(me.undoText || 'Removed a shift.') + ' <button class="btn small" data-act="undo-remove">Undo</button></p>';
   if (dates.length) h += '<p class="hint" style="margin:8px 0 4px">Tap every day you worked, in any order.</p><div class="chips" role="group" aria-label="Days in this pay period">' + dates.map(function (d) { var l = SP._internal.dayLabel(d).split(' '); return '<button type="button" class="chip" data-act="day" data-d="' + d + '" aria-pressed="' + (used[d] ? 'true' : 'false') + '">' + l[0] + '<small>' + l[1] + '</small></button>'; }).join('') + '</div>';
   else h += '<p class="hint" style="margin:0 0 8px">Enter the pay period dates to pick days quickly, or add shifts one at a time.</p>';
-  h += '<div><label for="f-src">Where are your times from?</label><select id="f-src" data-f="recordSource">' + srcOpt(inp.recordSource) + '</select><p class="hint">Applies to new shifts. You can change it for any single day.</p></div><div style="margin-top:10px">';
+  h += '<div><label for="f-src">Where are your times from?</label><select id="f-src" data-f="recordSource">' + srcOpt(inp.recordSource) + '</select><p class="hint">A schedule shows planned hours, not when you actually clocked in or out. This applies to new shifts; you can change it for any single day.</p></div><div style="margin-top:10px">';
   inp.shifts.forEach(function (s, i) {
     var l = s.date ? SP._internal.dayLabel(s.date) : 'New shift', f = 'shift:' + s.id, a = s.in && s.out && s.out < s.in;
     h += '<div class="shift' + (ef[f] ? ' bad' : '') + '"><div class="shift-head"><b>' + esc(l) + '</b><span><button class="btn quiet small" data-act="repeat" data-i="' + i + '">Repeat next day</button><button class="btn quiet small" data-act="del" data-i="' + i + '" aria-label="Delete ' + esc(l) + ' shift">Delete</button></span></div><div class="grid">' +
@@ -1079,10 +1120,10 @@ function demoState(w) {
   var D = demoData(), n = D.days.filter(function (d) { return d.gap; }).length;
   return w === 'a'
     ? { big: M(D.supA), zero: D.supA === 0, cls: 'sup', src: 'Notes', tag: 'worth asking payroll about',
-        line: 'The timecard deducted ' + countText(n).toLowerCase() + ' 30-minute breaks. <span class="more">The worker\u2019s notes say they worked through them.</span>',
+        line: 'A\u2019s shift notes say they worked through ' + countText(n).toLowerCase() + ' breaks the timecard deducted. <span class="more">That is what makes the gap worth a question.</span>',
         lab: function (d) { return d.gap ? '<b>' + M(d.supA) + '</b><span>break deducted</span>' : '<b class="okv">Matches</b><span>break taken</span>'; } }
     : { big: M(D.owedB), zero: true, cls: 'expl', src: 'Schedule', tag: 'Explained: nothing to question',
-        line: 'Clock screenshots explain all ' + D.explB + ' minutes: ' + countText(n).toLowerCase() + ' shifts ended early. <span class="more">The posted schedule was off, not the pay.</span>',
+        line: 'B\u2019s clock records show ' + countText(n).toLowerCase() + ' early exits, all ' + D.explB + ' minutes. <span class="more">The posted schedule was off, not the pay.</span>',
         lab: function (d) { return d.gap ? '<b class="okv">Explained</b><span>left ' + d.earlyB + ' min early</span>' : '<b class="okv">Matches</b><span>break taken</span>'; } };
 }
 function ledgerHTML(w) {
@@ -1133,7 +1174,7 @@ function homeHTML() {
       '<span class="sq">' + halvesHTML(d, demoW) + '</span></div>';
   }).join('');
   var gaps = D.days.filter(function (d) { return d.gap; });
-  var tabs = ['a', 'b'].map(function (k) { return '<button type="button" data-demo="' + k + '" aria-pressed="' + (k === demoW) + '"><b>Worker ' + EX[k].letter + '</b><small>' + (k === 'a' ? 'kept shift notes' : 'went by the posted schedule') + '</small></button>'; }).join('');
+  var tabs = ['a', 'b'].map(function (k) { return '<button type="button" data-demo="' + k + '" aria-pressed="' + (k === demoW) + '"><b>Worker ' + EX[k].letter + '</b><small>' + (k === 'a' ? 'kept shift notes' : 'copied the schedule') + '</small></button>'; }).join('');
   var stubRow = function (a, b, use, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + a + '</td><td>' + b + '</td><td>' + use + '</td></tr>'; }, used = '<span class="tag">Used</span>';
   return '<div class="home">' +
     '<section class="hero" aria-labelledby="home-h">' +
@@ -1170,7 +1211,7 @@ function homeHTML() {
   '</div>';
 }
 function keyHTML(w) {   // a deducted break has a length on the timecard but no time of day, so say that the mark's place in the shift is a drawing, not a record
-  return '<span><i class="k-bar"></i>30 minutes on the worker\u2019s record</span><span><i class="k-m"></i>' + (w === 'a' ? 'deducted break, drawn mid-shift: the timecard records the 30 minutes, not when' : 'not worked: the clock shows the shift ended 30 minutes early') + '</span><span class="k-sel">Select a lit half hour to see its record.</span>';
+  return '<span><i class="k-bar"></i>30 minutes on the worker\u2019s record</span><span><i class="k-m"></i>' + (w === 'a' ? 'break the timecard deducted <span class="kc">(drawn mid-shift: the timecard records 30 minutes, not when)</span>' : 'scheduled, not worked: the clock shows an earlier exit') + '</span><span class="k-sel">Select a lit half hour to see its record.</span>';
 }
 function verdictHTML(st) {
   return '<p class="vh"><span class="big">' + st.big + '</span> <small>' + st.tag + '</small></p><p class="vw">' + st.line + '</p>';
@@ -1264,12 +1305,15 @@ document.addEventListener('click', function (e) {
     var read = amts.map(function (c2) { return M(c2); }).join(' + '); answer({ rateLines: read }, 'Stub rate: read as ' + read);
   }
   else if (act === 'undo') undo(+b.dataset.i);
+  else if (act === 'mv') { var dm = draftFor(); dm.text = ($('#msg') || {}).value || dm.text; sess().mv = b.dataset.v; renderMain(); var bm = $('.mv [data-v="' + b.dataset.v + '"]'); if (bm) bm.focus(); }
+  else if (act === 'copy-dep') { var dt = $('#depmsg').textContent, dn = $('#dep-copied'), dfb = function () { var rg = document.createRange(); rg.selectNodeContents($('#depmsg')); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); dn.textContent = 'Selected: press Ctrl+C or \u2318C.'; };
+    try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(dt).then(function () { dn.textContent = 'Copied.'; }, dfb); else dfb(); } catch (e2) { dfb(); } }
   else if (act === 'switch') { location.hash = mode === 'a' ? '#b' : '#a'; }
   else if (act === 'copy') {
     var ta = $('#msg'), note = $('#copied'), dft = draftFor(); if (dft.stale) { $('#msgbox').open = true; note.textContent = 'Choose a version of the message first.'; return; } dft.text = ta.value;
     var fallback = function () { ta.focus(); ta.select(); note.textContent = 'Copy didn\u2019t work here. The message is selected: press Ctrl+C or \u2318C.'; };
     var settled = false, done = function (f) { return function () { if (!settled) { settled = true; f(); } }; };
-    var okMsg = function () { settled = true; note.textContent = 'Copied. Paste it into an email or your pay portal.'; }, win = okMsg, lose = done(fallback);   // success always wins, even after the timeout
+    var okMsg = function () { settled = true; note.textContent = /\[your name\]/.test(ta.value) ? 'Copied. It still says [your name]: replace it before you send.' : 'Copied. Paste it into an email or your pay portal.'; }, win = okMsg, lose = done(fallback);   // success always wins, even after the timeout
     setTimeout(lose, 1500);   // a clipboard request that never answers must not leave the button silent
     try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(win, lose); else lose(); } catch (err) { lose(); }
   }
