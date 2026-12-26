@@ -10,6 +10,32 @@ function $(s) { return D.querySelector(s); } function $$(s) { return Array.proto
 function txt(s) { var e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
 function box(e) { return e.getBoundingClientRect(); }
 var E;
+// text collision detector: line boxes (inset to the glyphs) from different elements that overlap, text off-screen, text clipped by its own box
+// collide(root): text line boxes from different elements that overlap, and text that runs outside the viewport. Returns a list of strings.
+function collide(root, document) {
+  root = root || document.body; var boxes = [], out = [];
+  var w = document.createTreeWalker(root, 4, null), n;
+  while ((n = w.nextNode())) {
+    if (!n.textContent.trim()) continue;
+    var el = n.parentElement; if (!el || el.closest('.sr,[aria-hidden=true] .sr,script,style,textarea,option,[hidden]') || el.closest('details:not([open]) > :not(summary)')) continue;   // closed <details> content is laid out but not painted
+    var cs = document.defaultView.getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0 || !el.getClientRects().length) continue;
+    var r = document.createRange(); r.selectNodeContents(n);
+    Array.prototype.forEach.call(r.getClientRects(), function (b) { if (b.width > 1 && b.height > 1) { var k = b.height * 0.15;   // inset to roughly the glyphs: range boxes span the font's full ascent+descent, which overlap legitimately under tight line-height
+      boxes.push({ b: { left: b.left, right: b.right, top: b.top + k, bottom: b.bottom - k }, el: el, t: n.textContent.trim().slice(0, 28) }); } });
+  }
+  var vw = document.documentElement.clientWidth;
+  boxes.forEach(function (x) { if (x.b.right > vw + 0.5 || x.b.left < -0.5) out.push('off-screen: "' + x.t + '" ' + Math.round(x.b.left) + '-' + Math.round(x.b.right)); });
+  for (var i = 0; i < boxes.length; i++) for (var j = i + 1; j < boxes.length; j++) {
+    var a = boxes[i], c = boxes[j]; if (a.el === c.el) continue;
+    var ox = Math.min(a.b.right, c.b.right) - Math.max(a.b.left, c.b.left), oy = Math.min(a.b.bottom, c.b.bottom) - Math.max(a.b.top, c.b.top);
+    if (ox > 1 && oy > 2) out.push('overlap: "' + a.t + '" x "' + c.t + '" (' + Math.round(ox) + 'x' + Math.round(oy) + ' at ' + Math.round(a.b.left) + ',' + Math.round(a.b.top) + ')');
+  }
+  // text that is cut by its own box (nowrap or overflow hidden)
+  Array.prototype.forEach.call(root.querySelectorAll('*'), function (e) { var cs = document.defaultView.getComputedStyle(e);
+    if (e.closest('.sr') || !e.getClientRects().length || e.tagName === 'TEXTAREA' || e.tagName === 'svg' || e.closest('svg')) return;
+    if ((cs.overflowX === 'hidden' || cs.overflowX === 'clip' || cs.textOverflow === 'ellipsis') && e.scrollWidth > e.clientWidth + 1 && e.textContent.trim()) out.push('clipped: ' + e.tagName + '.' + e.className + ' "' + e.textContent.trim().slice(0, 24) + '"'); });
+  return out;
+}
 function engine() {
   var SP = W.ShiftProof, wk = [['mon','2027-01-11','16:00','21:00',0],['wed','2027-01-13','16:00','21:30',0],['fri','2027-01-15','17:00','22:00',0],['sat','2027-01-16','09:00','15:00',30]];
   var inp = function (src) { return { rate: 16.48, payType: 'hourly', workweekStart: 0, period: { start: '2027-01-10', end: '2027-01-16' }, recordSource: src, shifts: wk.map(function (s) { return { id: s[0], date: s[1], in: s[2], out: s[3], breakMin: s[4] }; }), stub: { regHours: 19.5, otHours: 0, gross: 321.36 } }; };
@@ -118,11 +144,19 @@ var steps = [
   function () { ok(/How it works/.test(txt('#nav')) && $$('#nav a').filter(function (a) { return /How it works/.test(a.textContent) && a.offsetParent; }).length === 1, 'phone landing nav offers How it works'); F.width = 1440; F.height = 900; },
   function () { W.dispatchEvent(new W.Event('resize')); },
   function () {
-    ok($('#demo-key') && /30 minutes/.test(txt('#demo-key')) && /select one/.test(txt('#demo-key')), 'the strip has a key on the first screen');
+    ok($('#demo-key') && /30 minutes/.test(txt('#demo-key')) && /Select a lit half hour/.test(txt('#demo-key')) && /not when/.test(txt('#demo-key')), 'the strip has a key, and for Worker A it says the break time is not recorded');
     var v = box($('#demo-verdict .big')); ok(W.innerWidth >= 1100 ? v.bottom <= W.innerHeight : true, 'the verdict amount is on the first screen at this width', Math.round(v.bottom) + ' / ' + W.innerHeight);
-    ok(errors.length === 0, 'no script errors', errors.join(' | '));
   }
 ];
+// both workers at ten widths: no text may overlap neighbouring text, run off-screen, or be cut off
+[320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920].forEach(function (w) {
+  steps.push(function () { F.width = w; F.height = w < 600 ? 844 : 900; W.location.hash = '#home'; });
+  steps.push(function () { W.dispatchEvent(new W.Event('resize')); $('.who button[data-demo="a"]').click(); });
+  steps.push(function () { var c = collide(D.getElementById('main'), D).concat(collide(D.querySelector('header'), D)); ok(c.length === 0, w + 'px Worker A: no text collisions', c.slice(0, 3).join(' | ')); $('.who button[data-demo="b"]').click(); });
+  steps.push(function () { W.dispatchEvent(new W.Event('resize')); });
+  steps.push(function () { var c = collide(D.getElementById('main'), D).concat(collide(D.querySelector('header'), D)); ok(c.length === 0, w + 'px Worker B: no text collisions', c.slice(0, 3).join(' | ')); });
+});
+steps.push(function () { ok(errors.length === 0, 'no script errors', errors.join(' | ')); });
 F.onload = function () {
   W = F.contentWindow; D = W.document; var i = 0;
   (function next() { if (i >= steps.length) { document.getElementById('out').textContent = 'RESULT ' + pass + ' passed, ' + fail + ' failed\n' + log.join('\n'); return; }
