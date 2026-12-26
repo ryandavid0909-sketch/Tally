@@ -1,0 +1,76 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Missing Minutes landing, navigation and demo</title></head>
+<body><pre id="out">running</pre><iframe id="f" src="../../index.html" width="390" height="844"></iframe>
+<script>
+// Landing page, home navigation and the interactive A/B demo, driven through the same controls a visitor uses.
+// Run: Chrome --headless --dump-dom http://localhost:PORT/tests/ui/home.html  (results appear in #out)
+var F = document.getElementById('f'), W, D, log = [], pass = 0, fail = 0, errors = [];
+function ok(c, name, extra) { if (c) pass++; else fail++; log.push((c ? 'PASS ' : 'FAIL ') + name + (c ? '' : ' | ' + (extra || ''))); }
+function $(s) { return D.querySelector(s); } function $$(s) { return Array.prototype.slice.call(D.querySelectorAll(s)); }
+function txt(s) { var e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+function byText(sel, t) { return $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; })[0]; }
+function engine() {
+  // the demo must show what the engine computes for the fictional examples, not hard-coded copy
+  var SP = W.ShiftProof, wk = [['mon','2027-01-11','16:00','21:00',0],['wed','2027-01-13','16:00','21:30',0],['fri','2027-01-15','17:00','22:00',0],['sat','2027-01-16','09:00','15:00',30]];
+  var inp = function (src) { return { rate: 16.48, payType: 'hourly', workweekStart: 0, period: { start: '2027-01-10', end: '2027-01-16' }, recordSource: src, shifts: wk.map(function (s) { return { id: s[0], date: s[1], in: s[2], out: s[3], breakMin: s[4] }; }), stub: { regHours: 19.5, otHours: 0, gross: 321.36 } }; };
+  var evA = { 'paid:mon': '4.5', 'ded:mon': '30', 'paid:wed': '5', 'ded:wed': '30', 'paid:fri': '4.5', 'ded:fri': '30', 'paid:sat': '5.5', 'ded:sat': '30', 'took:mon': 'worked', 'took:wed': 'worked', 'took:fri': 'worked' };
+  var shots = { mon: ['16:00', '20:30'], wed: ['16:00', '21:00'], fri: ['17:00', '21:30'] }, evB = { 'paid:mon': '4.5', 'ded:mon': '0', 'paid:wed': '5', 'ded:wed': '0', 'paid:fri': '4.5', 'ded:fri': '0', 'paid:sat': '5.5', 'ded:sat': '30' };
+  Object.keys(shots).forEach(function (d) { evB['proof:' + d] = { start: { kind: 'exact', t: shots[d][0] }, end: { kind: 'exact', t: shots[d][1] } }; });
+  return { a: SP.investigate(inp('memory'), evA), b: SP.investigate(inp('schedule'), evB), M: SP._internal.money };
+}
+var E;
+var steps = [
+  function () { W.onerror = function (m) { errors.push(m); };
+    E = engine();
+    ok(/Worked 21 hours\./.test(txt('h1')) && /Paid for 19½/.test(txt('h1')), 'root shows the landing headline', txt('h1'));
+    ok($$('h1').length === 1, 'landing has one h1');
+    var c = byText('main a', 'Check my paycheck'), x = byText('main a', 'Explore examples');
+    ok(c && c.getAttribute('href') === '#me', 'primary action opens the personal check');
+    ok(x && x.getAttribute('href') === '#a', 'secondary action opens the examples');
+    var fold = W.innerHeight; ok(c && x && c.getBoundingClientRect().bottom <= fold && x.getBoundingClientRect().bottom <= fold, 'both actions visible without scrolling on a 390x844 phone', c && c.getBoundingClientRect().bottom + ' / ' + (x && x.getBoundingClientRect().bottom));
+    ok(/hourly workers/i.test(txt('.hero')) && /no account/i.test(txt('.hero')), 'hero says who it is for and that nothing is uploaded');
+    ok(/fictional/i.test(txt('.demo-head')), 'demo is labelled fictional');
+    var led = txt('.ledger').replace(/\s/g, ''), o = E.a.observed;
+    ok(led.indexOf(E.M(o.expectedGross)) >= 0 && led.indexOf(E.M(o.stubGross)) >= 0 && led.indexOf(E.M(Math.abs(o.diffCents))) >= 0 && /Missing1:30/.test(led), 'ledger shows engine expected, paid and difference', led);
+    ok(E.M(o.expectedGross) === '$346.08' && E.M(o.stubGross) === '$321.36' && E.M(Math.abs(o.diffCents)) === '$24.72', 'engine values are the documented example');
+    ok($('.who button[data-demo="a"]').getAttribute('aria-pressed') === 'true' && $('.who button[data-demo="b"]').getAttribute('aria-pressed') === 'false', 'Worker A selected first');
+    ok(txt('#demo-verdict .big') === E.M(E.a.conclusion.supportedCents), 'A verdict equals engine supported amount', txt('#demo-verdict .big'));
+    ok($$('.sq i.m.sup').length === 3 && $$('.sq i.m.expl').length === 0, 'A marks three deducted half hours as worth asking');
+    ok($('#demo-verdict').getAttribute('aria-live') === 'polite', 'verdict changes are announced');
+  },
+  function () { $('.who button[data-demo="b"]').click(); },
+  function () {
+    ok($('.who button[data-demo="b"]').getAttribute('aria-pressed') === 'true' && $('.who button[data-demo="a"]').getAttribute('aria-pressed') === 'false', 'switch selects Worker B');
+    ok(E.b.conclusion.type === 'noGap' && txt('#demo-verdict .big') === '$0.00', 'B verdict is nothing to ask for, as the engine says', E.b.conclusion.type + ' ' + txt('#demo-verdict .big'));
+    ok($$('.sq i.m.sup').length === 0 && $$('.sq i.m.expl').length === 3, 'B reconciles the same half hours as explained');
+    ok(/schedule/i.test(txt('#demo-verdict')) && !/stole|wage theft|owed/i.test(txt('#demo-verdict')), 'B explains the schedule without accusing anyone');
+    ok($('#demo-open').getAttribute('href') === '#b/compare/all', 'full-check link follows the selected worker');
+    ok(txt('.ledger').replace(/\s/g, '').indexOf('$24.72') >= 0, 'same stub difference stays visible for B');
+  },
+  function () { $('.who button[data-demo="a"]').click(); ok(txt('#demo-verdict .big') === '$24.72', 'switching back restores A'); },
+  function () {
+    var t = D.body.textContent;
+    ok(!/Unlock your financial|Take control of your finances|Empowering hourly|Seamless|Revolutionary|Next-generation|Experience the future|AI-powered/i.test(t), 'no banned marketing phrases');
+    ok(!/testimonial|trusted by|as seen|\d+% accura/i.test(t), 'no testimonials, logos or accuracy claims');
+    var wide = $$('body *').filter(function (e) { return e.getBoundingClientRect().right > W.innerWidth + 1; });
+    ok(wide.length === 0, 'nothing wider than the phone viewport', wide.slice(0, 3).map(function (e) { return e.tagName + '.' + e.className; }).join(', '));
+    W.location.hash = '#a';
+  },
+  function () {
+    ok(/Where did 90 minutes go/.test(txt('h1')), '#a still opens Example A');
+    var home = $('a.brand'); ok(home && home.getAttribute('href') === '#home', 'brand link returns home'); home.click();
+  },
+  function () {
+    ok(/Worked 21 hours/.test(txt('h1')), '#home shows the landing');
+    ok(txt('#status') === '', 'home clears the live status');
+    W.history.back();
+  },
+  function () { ok(/Where did 90 minutes go/.test(txt('h1')), 'Back from home returns to Example A', txt('h1')); W.location.hash = '#b/compare/all'; },
+  function () { ok(/scheduled, not worked/.test(txt('h1')), '#b/compare/all deep link still works'); ok($$('.exnav .on').length === 1 && /Worker B/.test(txt('.exnav .on')), 'example switcher marks the current worker'); W.location.hash = ''; },
+  function () { ok(/Worked 21 hours/.test(txt('h1')), 'empty hash shows the landing'); ok(errors.length === 0, 'no script errors', errors.join(' | ')); }
+];
+F.onload = function () {
+  W = F.contentWindow; D = W.document; var i = 0;
+  (function next() { if (i >= steps.length) { document.getElementById('out').textContent = 'RESULT ' + pass + ' passed, ' + fail + ' failed\n' + log.join('\n'); return; }
+    try { steps[i](); } catch (e) { fail++; log.push('FAIL step ' + i + ' threw: ' + e.message); } i++; setTimeout(next, 150); })();
+};
+</script></body></html>

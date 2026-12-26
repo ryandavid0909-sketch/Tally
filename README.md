@@ -89,10 +89,14 @@ Browser tests drive the real page through its own buttons and fields at phone wi
 
 ```
 python3 -m http.server 8000
-# then open http://localhost:8000/tests/ui/flows.html, edge.html, final.html, release.html
+# then open http://localhost:8000/tests/ui/flows.html, edge.html, final.html, release.html, home.html
 ```
 
-They are 46 + 5 + 33 + 51 checks (135 total). A few more checks and a larger set of generated cases were run during development but aren't included here.
+They are 46 + 5 + 33 + 51 + 32 checks (167 total). `home.html` covers the landing page, home navigation and the interactive example. A few more checks and a larger set of generated cases were run during development but aren't included here.
+
+## Typeface
+
+The page uses Schibsted Grotesk (latin subset), embedded in `index.html` and `methods.html` so the app needs no network. It is licensed under the SIL Open Font License 1.1; see `fonts/SchibstedGrotesk-OFL.txt`.
 
 ## Limitations
 
