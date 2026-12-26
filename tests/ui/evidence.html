@@ -1,0 +1,76 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tally evidence-consistency checks</title></head>
+<body><pre id="out">running</pre><iframe id="f" src="../../index.html#commission" width="1280" height="900"></iframe>
+<script>
+// Regression checks for the Dec 26 review findings: malformed money (A), matching totals with different sales (B), stale sale evidence (C),
+// blank vs zero breaks and the no-records shortcut. Each check failed, or had no feature to test, on 5c185a2.
+// Drives the real page through the same controls a visitor uses (clicks, typing, hash changes) and asserts what is rendered.
+// Run: Chrome --headless --allow-file-access-from-files --dump-dom file://.../tests/ui/flows.html  (results appear in #out)
+var F = document.getElementById('f'), W, D, log = [], pass = 0, fail = 0, errors = [];
+function ok(c, name, extra) { if (c) pass++; else fail++; log.push((c ? 'PASS ' : 'FAIL ') + name + (c ? '' : ' | ' + (extra || ''))); }
+function $(s) { return D.querySelector(s); } function $$(s) { return Array.prototype.slice.call(D.querySelectorAll(s)); }
+function txt(s) { var e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+function click(sel) { var e = typeof sel === 'string' ? $(sel) : sel; if (!e) throw Error('missing ' + sel); e.click(); }
+function lastBtn(sel, t) { var a = $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; }); return a[a.length - 1]; }
+function byText(sel, t) { return $$(sel).filter(function (e) { return e.textContent.indexOf(t) >= 0; })[0]; }
+function setv(sel, v) { var e = $(sel); if (!e) throw Error('missing ' + sel); e.value = v; e.dispatchEvent(new W.Event('input', { bubbles: true })); e.dispatchEvent(new W.Event('change', { bubbles: true })); e.dispatchEvent(new W.FocusEvent('focusout', { bubbles: true })); }
+function hash(h) { W.location.hash = h; W.dispatchEvent(new W.HashChangeEvent('hashchange')); }
+
+function msg() { var t = $('#cmsg-t'); return t ? t.value : txt('#cmsg'); }
+function ct(i, v) { click('#ct-' + i + '-' + v); }
+
+function setf(sel, v) { var e = $(sel); e.focus(); setv(sel, v); }
+function cleanOut() { return txt('#c-out') + ' ' + msg() + ' ' + (D.getElementById('status') ? D.getElementById('status').textContent : ''); }
+function me4() { hash('#commission/me'); setv('#c-hourlyLine', '360'); setv('#c-commissionLine', '20'); setv('#c-gross', '380'); setv('#cs-l-0', 'Paddle 01'); }
+var steps = [
+// B: the exact Codex case, through the example's own controls
+function () { ct(2, 'later'); click('[data-c-act=item][data-v=yes]'); },
+function () { click('[data-c-listed="0"]'); },
+function () { click('[data-c-listed="2"]'); },
+function () { click('[data-c-chk=complete]'); ok(/The total matches\. The sales don\u2019t\./.test(txt('#crh')), 'B: $20 line, $20 expected, wrong sales: not an all-clear', txt('#crh'));
+  ok(/Membership, Jan 15 commission was paid early, and when the Paddle, Jan 14 commission will be included/.test(msg()), 'B: neutral question names both sales', msg());
+  ok(!/\$10\.00/.test(msg()) && !/owe/i.test(msg()) && !/Nothing to ask/.test(txt('#cmsg')), 'B: no amount claimed, no "nothing to ask"', msg());
+  ok($$('.cledger li.flag').length === 2 && /not on the complete list/.test(txt('.cledger')) && /early\?/.test(txt('.cledger')), 'B: sale-by-sale ledger flags the absent and early rows', txt('.cledger')); },
+function () { click('[data-c-chk=complete]'); ok(/Ask for the full list/.test(txt('#crh')) && /full list of sales/.test(msg()) && !/Jan 14 commission will be included/.test(msg()), 'B: list not confirmed complete: ask for the full list, name nothing missing', txt('#crh') + ' | ' + msg()); },
+function () { click('[data-c-listed="1"]'); ok(/don\u2019t add up/.test(txt('#crh')) && /add up to \$30\.00/.test(msg()) && !/agrees/.test(txt('#crh')), 'B: listed $30 vs $20 line: records conflict before any all-clear', txt('#crh')); },
+function () { click('#cp-sales'); ok(/The total matches\. The sales don\u2019t\./.test(txt('#crh')) && $('#cp-sales').getAttribute('aria-pressed') === 'true', 'B: one-click example scenario shows the matching-total case', txt('#crh')); },
+function () { click('#cp-total'); ok(/Ask when the rest pays out/.test(txt('#crh')), 'B: switching back restores the totals-only example', txt('#crh')); },
+// A: malformed money never becomes another amount, on every money field
+function () { me4(); setf('#cs-a-0', '10,00'); ct(0, 'now'); },
+function () { ok(/Check the amounts/.test(txt('#crh')) && !/980|1,000/.test(cleanOut()) && !$('#cmsg-t'), 'A: 10,00 is rejected; no $980 or $1,000 anywhere, no draft', cleanOut());
+  ok(/Use a period for cents, like 10\.00/.test(txt('#c-e-sale\\:0')) && $('#cs-a-0').getAttribute('aria-invalid') === 'true', 'A: inline guidance on the sale field, marked invalid', txt('#c-e-sale\\:0')); },
+function () { var bad = ['1,2', '1,,0', '12,34.50', '10.005', '-5', '$-5', '(5)', '1e3', '10 00', '1000000', 'abc'], miss = [];
+  bad.forEach(function (v) { setv('#cs-a-0', v); if (!/Check the amounts/.test(txt('#crh')) || !txt('#c-e-sale\\:0') || $('#cmsg-t')) miss.push(v); });
+  ok(!miss.length, 'A: sale amount rejects ' + bad.join(' '), miss.join(' '));
+  ['#c-commissionLine', '#c-hourlyLine', '#c-gross'].forEach(function (f) { var m2 = []; setv('#cs-a-0', '10'); ['20,00', '1,,0', '2.005', '-1'].forEach(function (v) { setv(f, v); var id = '#c-e-' + f.slice(3); if (!/Check the amounts/.test(txt('#crh')) || !txt(id) || $(f).getAttribute('aria-invalid') !== 'true') m2.push(v); }); setv(f, { '#c-commissionLine': '20', '#c-hourlyLine': '360', '#c-gross': '380' }[f]); ok(!m2.length, 'A: ' + f + ' rejects malformed values with inline guidance', m2.join(' ')); }); },
+function () { setv('#cs-a-0', ' $10.00 '); ok(/more than you expected/.test(txt('#crh')) && /\$10\.00/.test(txt('.cnums')) && !$('#cs-a-0').getAttribute('aria-invalid') && !txt('#c-e-sale\\:0'), 'A: " $10.00 " is accepted as $10.00 and the error clears', txt('#crh') + ' | ' + txt('.cnums'));
+  setv('#cs-a-0', ''); ok(/Enter the commission you expect/.test(txt('#c-e-sale\\:0')), 'A: blank amount asks for a value (distinct from invalid)'); setv('#cs-a-0', '0'); ok(/above \$0\.00/.test(txt('#c-e-sale\\:0')), 'A: a $0 sale is rejected as a sale amount');
+  setv('#cs-a-0', '20'); setv('#c-commissionLine', '0'); setv('#c-gross', '360'); ok(/Worth asking about \u00b7 \$20\.00/.test(txt('#crh')), 'A: an explicit $0 line is a value, not blank', txt('#crh')); setv('#c-commissionLine', '20'); setv('#c-gross', '380'); },
+// C: stale evidence after edits
+function () { ct(0, 'now'); click('[data-c-act=item][data-v=yes]'); },
+function () { click('[data-c-listed="0"]'); },
+function () { click('[data-c-chk=complete]'); ok(/agrees/.test(txt('#crh')), 'C: start: $20 sale listed, list complete, agrees', txt('#crh')); },
+function () { setf('#cs-a-0', '25'); ok(D.activeElement && D.activeElement.id === 'cs-a-0', 'C: focus stays in the amount field while typing');
+  ok($('[data-c-listed="0"]').checked && /don\u2019t add up/.test(txt('#crh')) && /\$25\.00/.test(txt('.cledger')), 'C: $25 listed vs $20 line: tick still shown and result is a conflict', txt('#crh')); },
+function () { setf('#cs-a-0', '20'); ok($('[data-c-listed="0"]').checked && /agrees/.test(txt('#crh')) && /Listedtotal\$20\.00/.test(txt('.cledger').replace(/\s/g, '')) && !/\$0\.00/.test(txt('.cledger')), 'C: back to $20: tick, ledger and result agree; no "$0 listed"', txt('.cledger')); },
+function () { click(byText('button', 'Add a sale')); setv('#cs-l-1', 'Membership 02'); setv('#cs-a-1', '10'); ct(1, 'now'); },
+function () { ok(/Ask about the Membership 02 commission \u00b7 \$10\.00/.test(txt('#crh')) && !$('[data-c-listed="1"]').checked, 'C: a new unticked sale is named from the complete list', txt('#crh')); click($$('[data-c-act=del]')[0]); },
+function () { ok($$('[data-c-listed]').length === 1 && !$('[data-c-listed="0"]').checked && /don\u2019t add up|Tick the sales/.test(txt('#crh')), 'C: deleting the listed sale removes its tick; the remaining sale is not shown as listed', txt('#crh') + ' | ' + $$('[data-c-listed]').map(function (x) { return x.checked; })); },
+function () { click('[data-c-listed="0"]'); },
+function () { var t = $('#cmsg-t'); ok(!!t && /add up to \$10\.00/.test(t.value), 'C: ticking the $10 sale against a $20 line drafts a records question', msg()); t.value += '\nThanks, Ryan'; t.dispatchEvent(new W.Event('input', { bubbles: true })); setf('#cs-a-0', '20'); },
+function () { ok(/agrees/.test(txt('#crh')) && !!byText('button', 'Keep my edits') && /Thanks, Ryan/.test($('#cmsg-t').value), 'C: after the evidence changes to agree, the edited draft is kept and offered back, not dropped', txt('#crh') + ' | ' + msg()); },
+// hourly: strict money, blank vs zero break, no-records shortcut
+function () { hash('#me'); setv('#f-ps', '2027-01-10'); setv('#f-pe', '2027-01-16'); setv('#f-rate', '18'); setv('#f-reg', '5.5'); setv('#f-gross', '99,00'); click($$('.chip')[1]); },
+function () { var id = $$('.shift input[type=time]')[0].id.replace('s-i-', ''); setv('#s-i-' + id, '09:00'); setv('#s-o-' + id, '15:00'); setv('#s-s-' + id, 'schedule'); click(byText('button', 'Compare with my stub')); },
+function () { ok(/Use a period for cents, like 99\.00/.test(txt('.form')) && !/\$9,900/.test(txt('main')), 'hourly: 99,00 gross is rejected with guidance, not read as $9,900', txt('#errsum')); setv('#f-gross', '99.999'); click(byText('button', 'Compare with my stub')); },
+function () { ok(/at most two decimal places/.test(txt('.form')), 'hourly: 99.999 gross is rejected, not rounded to $100', txt('#errsum')); setv('#f-gross', '$99.00'); click(byText('button', 'Compare with my stub')); },
+function () { ok(!/at most two|period for cents/.test(txt('main')) && /not owed to \$9\.00/.test(txt('main')), 'hourly: blank break without records stays open (not owed to $9.00), never treated as worked through', txt('#rh')); },
+function () { click(byText('button', 'Edit entries')); },
+function () { ok(/isn\u2019t taken as proof you worked through/.test(txt('.form')) && !/you\u2019ll be asked about that day/.test(txt('.form')), 'hourly: the break hint no longer promises a question it may not ask', ''); },
+function () { var b = $$('.shift input[id^=s-b-]')[0]; setv('#' + b.id, '0'); ok(b.value === '0' || $('#' + b.id).value === '0', 'hourly: an explicit 0 break stays visible as 0, not blank'); }
+];
+F.onload = function () {
+  W = F.contentWindow; D = W.document; var i = 0;
+  (function next() { if (i >= steps.length) { document.getElementById('out').textContent = 'RESULT ' + pass + ' passed, ' + fail + ' failed\n' + log.join('\n'); return; }
+    try { steps[i](); } catch (e) { fail++; log.push('FAIL step ' + i + ' threw: ' + e.message); } i++; setTimeout(next, 120); })();
+};
+</script></body></html>

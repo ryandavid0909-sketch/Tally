@@ -1,60 +1,72 @@
-// jsc tests/commission_checks.js -- commission.js : the hourly-plus-commission check (fictional cases)
-var file = (typeof arguments !== 'undefined' && arguments[0]) || 'commission.js'; load(file);
-var C = TallyCommission, pass = 0, fail = 0;
-function ok(c, m) { if (c) pass++; else { fail++; print('FAIL ' + m); } }
-function base(t, extra) { var o = { separate: true, hourlyLine: '360.00', commissionLine: '20.00', gross: '380.00', period: 'Jan 10\u201316', itemized: 'no',
-  sales: [{ label: 'Paddle sale 1', amount: '10', timing: 'now' }, { label: 'Paddle sale 2', amount: '10', timing: 'now' }, { label: 'Membership', amount: '10', timing: t }] };
-  for (var k in extra || {}) o[k] = extra[k]; return o; }
-var all = function (r) { return r.requests.join(' '); };
-var r = C.check(base('later'));
-ok(r.state === 'agrees' && r.nowCents === 2000 && r.laterCents === 1000 && !r.requests.length && !r.named.length, 'membership next check: agrees, nothing to ask, no sale named');
-r = C.check(base('now'));
-ok(r.state === 'ask' && r.askCents === 1000 && !r.named.length && /sales included/.test(all(r)) && !/Membership\b(?! )/.test(all(r).replace('Paddle sale 1, Paddle sale 2 and Membership', '')), 'membership due now: $10 to ask about, breakdown requested, no single sale blamed');
-r = C.check(base('unknown'));
-ok(r.state === 'timing' && r.askCents === 0 && /when the commission for Membership pays out/.test(all(r)) && !/\$10/.test(all(r)), 'timing unknown: ask for the payout date, no $10 claim');
-var it = base('now', { itemized: 'yes', complete: true }); it.sales[0].listed = it.sales[1].listed = true;
-r = C.check(it); ok(r.state === 'ask' && r.named.join() === 'Membership' && /commission for Membership/.test(all(r)), 'complete itemized list leaving out the membership: it can be named');
-it.complete = false; r = C.check(it); ok(r.named.length === 0, 'an itemized list not confirmed complete names nothing');
-// equal-dollar ambiguity: $30 line, three $15 sales due now, no list
-r = C.check({ separate: true, commissionLine: '30', sales: [{ label: 'A', amount: '15', timing: 'now' }, { label: 'B', amount: '15', timing: 'now' }, { label: 'C', amount: '15', timing: 'now' }] });
-ok(r.state === 'ask' && r.askCents === 1500 && !r.named.length, 'equal-dollar sales: the gap is known, the sale is not');
-// blank vs explicit zero
-r = C.check({ separate: true, commissionLine: '', sales: [{ label: 'X', amount: '12', timing: 'now' }] });
-ok(r.state === 'blank' && r.askCents === 0 && /whether commission/.test(all(r)), 'blank line: unknown, asks whether commission was included, no dollar claim');
-r = C.check({ separate: true, commissionLine: '0', sales: [{ label: 'X', amount: '12', timing: 'now' }] });
-ok(r.state === 'ask' && r.askCents === 1200, 'explicit $0 with a sale due now: $12 worth asking about');
-// previous-period payout appearing now
-r = C.check({ separate: true, commissionLine: '25', sales: [{ label: 'X', amount: '10', timing: 'now' }] });
-ok(r.state === 'extra' && r.extraCents === 1500 && /which sales and pay period/.test(all(r)), 'more than expected: asks what it covers, never treats it as an offset');
-// cannot separate
-r = C.check({ separate: false, gross: '380', sales: [{ label: 'X', amount: '10', timing: 'now' }] });
-ok(r.state === 'unseparated' && /separate lines/.test(all(r)) && r.askCents === 0, 'combined total only: asks for a breakdown, no comparison');
-// lines that do not add up
-r = C.check({ separate: true, hourlyLine: '350', commissionLine: '20', gross: '380', sales: [] });
-ok(r.state === 'mismatch', 'hourly + commission != gross: asks for the breakdown');
-// overtime: scope limited
-r = C.check(base('later', { overtime: true }));
-ok(r.overtime && /overtime rate/.test(all(r)) && /doesn\u2019t check overtime/.test(r.scope), 'overtime: no whole-paycheck answer, asks how commission entered the overtime rate');
-// return with uncertain eligibility stays open
-r = C.check({ separate: true, commissionLine: '10', sales: [{ label: 'Paddle', amount: '10', timing: 'now' }, { label: 'Returned paddle', amount: '10', timing: 'unknown' }] });
-ok(r.state === 'timing' && r.askCents === 0, 'returned sale with unclear eligibility: open, not owed');
-// partial payment
-r = C.check({ separate: true, commissionLine: '15', sales: [{ label: 'A', amount: '10', timing: 'now' }, { label: 'B', amount: '10', timing: 'now' }] });
-ok(r.state === 'ask' && r.askCents === 500 && !r.named.length, 'partial payment: $5 to ask about, no sale named');
-// duplicates warned, not silently merged
-r = C.check({ separate: true, commissionLine: '20', sales: [{ label: 'Paddle', amount: '10', timing: 'now' }, { label: 'Paddle', amount: '10', timing: 'now' }] });
-ok(r.state === 'duplicate' && r.warnings.length === 1 && !r.requests.length && r.askCents === 0, 'duplicate entry: amounts and requests held until it is resolved');
-r = C.check({ separate: true, commissionLine: '20', sales: [{ label: 'Paddle', amount: '10', timing: 'now' }, { label: 'Paddle', amount: '10', timing: 'now' }, { label: 'Mug', amount: '10', timing: 'now' }] });
-ok(r.state === 'duplicate' && r.askCents === 0, 'duplicate plus a real gap: still no $ claim until the duplicate is resolved');
-r = C.check({ separate: true, commissionLine: '40', linePeriod: 'earlier', sales: [{ label: 'Jan 20 sale', amount: '40', timing: 'now' }] });
-ok(r.state === 'otherPeriod' && /earlier period/.test(all(r)) && r.state !== 'agrees', 'a line the stub marks as an earlier period is not called a match for this period');
-// bad input
-r = C.check({ separate: true, commissionLine: '2O.00', sales: [] }); ok(r.state === 'invalid', 'typo in an amount is rejected, not guessed');
-r = C.check({ separate: true, commissionLine: '20.005', sales: [] }); ok(r.state === 'invalid', 'fractions of a cent rejected');
-// itemized list that does not add up cannot be relied on
-it = base('now', { itemized: 'yes', complete: true }); it.sales[0].listed = true; r = C.check(it);
-ok(!r.named.length && r.warnings.length, 'a list that does not add up to the line names nothing');
-// the plain total-difference rule, for comparison
-var naive = function (o) { return C.cents(o.commissionLine) - o.sales.filter(function (s) { return s.timing !== 'later'; }).reduce(function (n, s) { return n + C.cents(s.amount); }, 0); };
-ok(naive(base('unknown')) === -1000 && C.check(base('unknown')).askCents === 0, 'plain subtraction would claim $10 missing when timing is unknown; Tally asks for the date instead');
-print('RESULT ' + pass + ' passed, ' + fail + ' failed');
+// Commission logic checks. Run: jsc tests/commission_checks.js -- commission.js  (or load in a browser after commission.js)
+var CARGS = typeof arguments !== 'undefined' ? arguments : [];
+(function () {
+  var g = typeof window !== 'undefined' ? window : this;
+  if (!g.TallyCommission && typeof load === 'function') load(CARGS[0] || 'commission.js');
+  var T = g.TallyCommission; if (!T.parseMoney) T.parseMoney = function (v) { var r = T.check({ separate: true, commissionLine: v, sales: [] }); return r.state === 'invalid' ? { kind: 'invalid', cents: null, msg: r.errors[0].msg } : { kind: r.paidCents === 0 ? 'zero' : r.paidCents == null ? 'blank' : 'ok', cents: r.paidCents == null ? null : r.paidCents, msg: '' }; };   // older builds had no shared parser
+  var pass = 0, fail = 0, out = [];
+  function ok(c, m) { if (typeof c === 'function') { try { c = c(); } catch (e) { c = false; m += ' [threw ' + e.message + ']'; } } if (c) pass++; else { fail++; out.push('FAIL ' + m); } }
+  function S(l, a, t, x) { return { label: l, amount: a, timing: t, listed: !!x }; }
+  function base(o) { var b = { separate: true, hourlyLine: '360.00', commissionLine: '20.00', gross: '380.00', sales: [S('Paddle 1', '10.00', 'now'), S('Paddle 2', '10.00', 'now'), S('Membership', '10.00', 'later')], itemized: 'no', complete: false }; for (var k in o) b[k] = o[k]; return b; }
+  function all(r) { return JSON.stringify(r); }
+  // the four brief states
+  ok(T.check(base()).state === 'agrees', 'membership later: agrees');
+  var r = T.check(base({ sales: [S('Paddle 1', '10.00', 'now'), S('Paddle 2', '10.00', 'now'), S('Membership', '10.00', 'now')] }));
+  ok(r.state === 'ask' && r.askCents === 1000 && !r.named.length, 'membership now: $10, no sale named');
+  r = T.check(base({ sales: [S('Paddle 1', '10.00', 'now'), S('Paddle 2', '10.00', 'now'), S('Membership', '10.00', 'unknown')] }));
+  ok(r.state === 'timing' && /when the commission for Membership/.test(r.requests.join(' ')), 'unknown: ask the date');
+  r = T.check(base({ itemized: 'yes', complete: true, sales: [S('Paddle 1', '10.00', 'now', 1), S('Paddle 2', '10.00', 'now', 1), S('Membership', '10.00', 'now')] }));
+  ok(r.state === 'ask' && r.named[0] === 'Membership' && r.askCents === 1000, 'complete list: membership named');
+  // money parsing: never reinterpret (Codex bug A)
+  [['10,00', 'period for cents'], ['1,2', 'period for cents'], ['1,,0', 'Commas only'], ['12,34.50', 'Commas only'], [',20', 'Commas only'], ['20,', 'Commas only'], ['10.005', 'two decimal'], ['-5', 'minus'], ['(5.00)', 'minus'], ['$-5', 'minus'], ['abc', 'digits only'], ['1e3', 'digits only'], ['10 00', 'digits only'], ['1000000', 'above'], ['1,000,000.00', 'above'], ['USD 10', 'digits only']].forEach(function (c) {
+    var p = T.parseMoney(c[0]); ok(p.kind === 'invalid' && p.cents === null && new RegExp(c[1]).test(p.msg), 'rejects ' + c[0] + ' (' + p.msg + ')');
+  });
+  [['10.00', 1000], ['10', 1000], ['10.5', 1050], [' $10.00 ', 1000], ['$ 10', 1000], ['1,000.00', 100000], ['999,999.99', 99999999], ['0', 0], ['0.00', 0], ['.50', null]].forEach(function (c) {
+    var p = T.parseMoney(c[0]); ok(p.cents === c[1], 'parses ' + JSON.stringify(c[0]) + ' -> ' + p.cents);
+  });
+  ok(T.parseMoney('').kind === 'blank' && T.parseMoney('   ').kind === 'blank', 'blank is blank');
+  ok(T.parseMoney('0').kind === 'zero', 'zero is zero');
+  ok(T.parseMoney('0', { positive: true }).kind === 'invalid', 'a sale of $0 is rejected');
+  r = T.check(base({ sales: [S('Paddle 01', '10,00', 'now')] }));
+  ok(r.state === 'invalid' && r.askCents === 0 && !r.requests.length && !/1,000|980/.test(all(r)), 'bug A: 10,00 never becomes $1,000 or $980');
+  ok(function () { return r.errors[0].field === 'sale:0' && /Use a period for cents, like 10\.00/.test(r.errors[0].msg); }, 'bug A: guidance names the field and the fix');
+  r = T.check(base({ commissionLine: '2,0' })); ok(r.state === 'invalid' && r.errors[0].field === 'commissionLine', 'malformed line rejected');
+  r = T.check(base({ commissionLine: '0', gross: '360.00' })); ok(r.state === 'ask' && r.askCents === 2000, 'explicit $0 line is a value, not blank');
+  r = T.check(base({ commissionLine: '' })); ok(r.state === 'blank', 'blank line stays blank');
+  // matching totals, different sales (Codex bug B)
+  var B = base({ itemized: 'yes', complete: true, sales: [S('Paddle, Jan 12', '10.00', 'now', 1), S('Paddle, Jan 14', '10.00', 'now'), S('Membership, Jan 15', '10.00', 'later', 1)] });
+  r = T.check(B);
+  ok(r.state === 'salesDiffer', 'bug B: totals match but sales differ (' + r.state + ')');
+  ok(function () { return r.absentLabels[0] === 'Paddle, Jan 14' && r.earlyLabels[0] === 'Membership, Jan 15'; }, 'bug B: names the absent and early sales');
+  ok(function () { return /paid early, and when the Paddle, Jan 14 commission will be included/.test(r.requests[0]) && r.askCents === 0 && !/owed|owe /i.test(r.requests.join(' ')); }, 'bug B: neutral question, no amount claimed');
+  B.complete = false; r = T.check(B); ok(function () { return r.state === 'incomplete' && /full list/.test(r.requests[0]) && !r.named.length && !r.absentLabels; }, 'incomplete list: ask for the full list, name nothing missing');
+  // records conflict before any all-clear
+  r = T.check(base({ itemized: 'yes', complete: true, sales: [S('Paddle 1', '20.00', 'now', 1)], commissionLine: '25.00', gross: '385.00' }));
+  ok(function () { return r.state === 'conflict' && /add up to \$20\.00/.test(r.requests[0]); }, 'listed sum != line: conflict');
+  r = T.check(base({ itemized: 'yes', complete: true, sales: [S('Paddle 1', '25.00', 'now', 1)] }));
+  ok(r.state === 'conflict', 'listed $25 vs line $20: conflict, not agrees');
+  r = T.check(base({ itemized: 'yes', complete: true, sales: [S('Paddle 1', '20.00', 'now')] }));
+  ok(r.state === 'pickListed' && !r.requests.length, 'itemized with nothing ticked: no conclusion');
+  // stale evidence (Codex bug C): the logic reads only what is passed in
+  var Cs = base({ itemized: 'yes', complete: true, sales: [S('Paddle 01', '20.00', 'now', 1)] });
+  ok(T.check(Cs).state === 'agrees', 'bug C start: agrees');
+  Cs.sales[0].amount = '25.00'; ok(T.check(Cs).state === 'conflict', 'bug C: $25 listed vs $20 line is a conflict');
+  Cs.sales[0].amount = '20.00'; r = T.check(Cs); ok(function () { return r.state === 'agrees' && r.listedCents === 2000; }, 'bug C: back to $20 agrees with $20 listed');
+  // early alone, unknown listed, open timing
+  r = T.check(base({ itemized: 'yes', complete: true, commissionLine: '30.00', gross: '390.00', sales: [S('Paddle 1', '10.00', 'now', 1), S('Paddle 2', '10.00', 'now', 1), S('Membership', '10.00', 'later', 1)] }));
+  ok(function () { return r.state === 'early' && /paid on this check, and which period/.test(r.requests[0]); }, 'later sale listed: early, asked neutrally');
+  r = T.check(base({ itemized: 'yes', complete: true, commissionLine: '10.00', gross: '370.00', sales: [S('A', '20.00', 'now'), S('B', '10.00', 'unknown', 1)] }));
+  ok(function () { return r.state === 'salesDifferTotal' && r.absentLabels[0] === 'A' && r.askCents === 0; }, 'absent A with unknown B listed: names A as not listed, claims no amount');
+  // other guards
+  ok(T.check(base({ sales: [] })).state === 'nothing', 'no sales: nothing to compare');
+  r = T.check(base({ sales: [S('Paddle', '10.00', 'now'), S('Paddle', '10.00', 'now')] })); ok(r.state === 'duplicate' && !r.requests.length, 'duplicate held');
+  r = T.check(base({ overtime: true })); ok(r.overtime && /overtime rate/.test(r.requests.join(' ')), 'overtime adds a question');
+  r = T.check(base({ separate: false })); ok(r.state === 'unseparated', 'one total: no check');
+  r = T.check(base({ gross: '390.00' })); ok(r.state === 'mismatch', 'lines that don\u2019t add up');
+  r = T.check(base({ hourlyLine: '' })); ok(function () { return r.warnings.some(function (w) { return /didn\u2019t run/.test(w); }); }, 'missing hourly line: says the add-up check didn\u2019t run');
+  r = T.check(base({ sales: [S('Paddle 1', '10.00', 'now'), S('Paddle 2', '10.00', 'now'), S('Membership', '10.00', 'now')], commissionLine: '10.00', gross: '370.00' }));
+  ok(!/\$360|hourly pay is/i.test(r.requests.join(' ')), 'never nets against hourly pay');
+  var msg = pass + ' passed, ' + fail + ' failed' + (out.length ? '\n' + out.join('\n') : '');
+  if (typeof print === 'function') print(msg); else if (typeof console !== 'undefined') console.log(msg);
+  g.COMMISSION_RESULT = { pass: pass, fail: fail, failures: out };
+})();

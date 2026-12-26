@@ -12,7 +12,8 @@ The application files are from [9ec3a3f](https://github.com/ryandavid0909-sketch
 |---|---:|---|
 | Seven original UI suites | 275/275 | [Detailed Chrome run](results/browser.txt) |
 | Commission check and worker cases (new suite, `ui/commission.html`) | 23/23 | Run from the test page |
-| Commission logic (`commission_checks.js`, run with `jsc tests/commission_checks.js -- commission.js`) | 21/21 | Separate from the 98 engine checks |
+| Evidence consistency (new suite, `ui/evidence.html`) | 31/31 | Regression checks for the Dec 26 review: malformed money, matching totals with different sales, stale sale ticks, blank vs 0 breaks. 26 of them fail on the previous candidate (5c185a2) |
+| Commission logic (`commission_checks.js`, run with `jsc tests/commission_checks.js -- commission.js`) | 57/57 | Separate from the 98 engine checks. Replaces the earlier 21; 34 fail on 5c185a2 |
 | Keyboard, reduced motion, history, refresh, deep links and console | 16/16 | [Interaction log](results/interactions.txt) |
 | Layout at 10 widths, both landing states and six other views | 0 collisions in 80 views | [Measurements](results/layout.txt) |
 | Engine regressions and per-day break controls | 35 + 13 + 50 = 98/98 | [Replay](results/engine.txt) |
@@ -23,7 +24,7 @@ The last two rows are separate from the 98. The schedule test also prints **0/50
 
 ### Browser checks
 
-Select **Run 298 checks** (275 original + 23 new) on the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/) and keep the tab active. Each suite also runs separately.
+Select **Run 329 checks** (275 original + 23 commission + 31 evidence) on the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/) and keep the tab active. Each suite also runs separately.
 
 | Suite | Checks |
 |---|---:|
@@ -71,3 +72,12 @@ These are historical summaries outside the public replay. They are excluded from
 - In six model-written scenarios, Tally matched six actions, five amount bounds, six sets of dates and five requests for the next record. In three reserves it matched three actions and two amount bounds. The reserve keys were seen during development. Two upper bounds exceeded the scoring keys even though the supported amount was zero. A simple hours-times-rate rule matched one amount in each set. This comparison does not measure how a person would perform.
 - An overnight case exposed a false all-clear when the overtime workweek was unknown. An early test supplied the correct action itself. The [release suite](ui/release.html) checks the rendered result, including how it changes when a start day is selected.
 - An earlier 16-check comparison against the old form and five scripted walkthroughs used retired builds. They were software exercises. No human outcome is inferred.
+
+
+## Money input format
+
+Every money field (hourly rate, gross, take-home, and the commission page) accepts digits with an optional leading `$`, optional thousands commas in groups of three (`1,250.00`) and a period for cents. Rates may have up to four decimals; other amounts two. `10,00`, `1,2`, `1,,0`, `99.999`, `-5` and `(5)` are rejected with a message next to the field; they are never reinterpreted. Blank means not entered; `0` is an explicit zero.
+
+## One changed step
+
+In `ui/commission.html`, the step that edits the draft and then changes the membership's timing now also selects "No, just a total". With sale-level matching, an unconfirmed list asks for the full list whether the membership is due now or later, so the timing change alone no longer changes the draft. The assertions are unchanged.

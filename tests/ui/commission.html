@@ -1,6 +1,8 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Tally commission and worker checks</title></head>
 <body><pre id="out">running</pre><iframe id="f" src="../../index.html#commission" width="1280" height="900"></iframe>
 <script>
+// Dec 26: one step now also switches to "No, just a total" after the edit. With sale-level matching, an unconfirmed list asks for the full list
+// whether the membership is due now or later, so the timing change alone no longer changes the draft (see tests/README.md).
 // Drives the real page through the same controls a visitor uses (clicks, typing, hash changes) and asserts what is rendered.
 // Run: Chrome --headless --allow-file-access-from-files --dump-dom file://.../tests/ui/flows.html  (results appear in #out)
 var F = document.getElementById('f'), W, D, log = [], pass = 0, fail = 0, errors = [];
@@ -25,7 +27,7 @@ function () { click('[data-c-listed="0"]'); },
 function () { click('[data-c-listed="1"]'); ok(!/Ask about the Membership/.test(txt('#crh')), 'C: a list not yet confirmed complete names nothing', txt('#crh')); },
 function () { click('[data-c-chk=complete]'); ok(/Ask about the Membership, Jan 15 commission/.test(txt('#crh')) && /commission for Membership, Jan 15\?/.test(msg()), 'C-itemized complete: the membership can be named', txt('#crh')); },
 function () { click('[data-c-chk=complete]'); ok(!/Membership, Jan 15 commission/.test(txt('#crh')) && !/commission for Membership, Jan 15\?/.test(msg()), 'C: unticking "complete" drops the stale match from the heading and draft', txt('#crh') + ' | ' + msg()); },
-function () { var t = $('#cmsg-t'); t.value = t.value + '\nP.S. My manager is Sam.'; t.dispatchEvent(new W.Event('input', { bubbles: true })); ct(2, 'later'); ok(!!byText('button', 'Keep my edits') && /P\.S\. My manager/.test($('#cmsg-t').value), 'C: an edit survives a change of answer and a keep/update choice appears'); },
+function () { var t = $('#cmsg-t'); t.value = t.value + '\nP.S. My manager is Sam.'; t.dispatchEvent(new W.Event('input', { bubbles: true })); ct(2, 'later'); click('[data-c-act=item][data-v=no]'); ok(!!byText('button', 'Keep my edits') && /P\.S\. My manager/.test($('#cmsg-t').value), 'C: an edit survives a change of answer and a keep/update choice appears'); },
 function () { click(byText('button', 'Copy message')); ok(/Choose a version/.test(txt('#c-copied')), 'C: copy waits until the worker picks a version'); click(byText('button', 'Keep my edits')); ok(/P\.S\. My manager/.test($('#cmsg-t').value) && !byText('button', 'Keep my edits'), 'C: keeping edits keeps the text'); },
 function () { hash('#commission/me'); ok(/Your commission line/.test(txt('.cform .kicker')) && $('#c-commissionLine').value === '' && W.location.hash === '#commission/me', 'C-me: starts blank, nothing in the URL'); },
 function () { setv('#c-commissionLine', ''); setv('#cs-l-0', 'Jan 20 sale'); setv('#cs-a-0', '12'); ct(0, 'now'); ok(/No commission line/.test(txt('#crh')) && !/\$12/.test(msg()) && /whether commission/.test(msg()), 'C-me blank line: unknown, no dollar claim', txt('#crh') + ' | ' + msg()); },

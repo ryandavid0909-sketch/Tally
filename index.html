@@ -493,7 +493,10 @@ html:has(.go.ready){scroll-padding-bottom:110px}
   .key{margin-top:44px}
   .hours{margin-top:22px}
 }
-@media (min-width:1000px) and (max-height:800px){.demo{margin-top:40px}.key{margin-top:26px}.answer .big{font-size:46px}.demo-head{row-gap:14px}}
+@media (min-width:1000px) and (max-height:800px){.demo{margin-top:40px}.key{margin-top:24px}.answer .big{font-size:46px}
+  /* short laptops: the ledger sits beside the verdict so the switch, verdict, evidence and the first strips share one screen */
+  .demo-head{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"t t t" "who ans led";column-gap:40px;row-gap:14px}
+  .demo-head .ledger{margin:0;padding:0 0 0 28px;border-top:0;border-left:1px solid var(--night-line);align-self:center}}
 .dh-t span::before{content:"\00b7";margin-right:10px;color:var(--on-night-3)}
 .key .kc{color:var(--on-night-3)}
 @media (max-width:999px){.demo{margin-top:40px}}
@@ -514,6 +517,9 @@ html:has(.go.ready){scroll-padding-bottom:110px}
 
 .cform .cseg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cform .cseg .btn{min-height:44px}.cform .cseg .btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .csale{padding:12px 0;border-bottom:1px solid var(--hair)}.cval{margin:4px 0 0;font-size:16px}.cchk{display:flex;gap:8px;align-items:center;margin:8px 0;min-height:44px}
+.cpeek{display:none}@media (max-width:999px){.cpeek{display:flex;gap:8px;align-items:baseline;position:sticky;bottom:0;z-index:5;width:100%;margin:8px 0 0;padding:12px 16px;border:0;border-top:1px solid var(--hair-2);background:var(--surface);color:var(--ink);font:inherit;font-size:15px;font-weight:550;text-align:left;cursor:pointer;box-shadow:0 -6px 16px rgba(0,0,0,.06)}.cpeek small{font-size:12.5px;font-weight:500;color:var(--ink-3)}.cpeek span:last-child{margin-left:auto}}
+@media print{.cpeek{display:none!important}}
+.cledger{list-style:none;margin:14px 0;padding:0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--paper)}.cledger li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 14px}.cledger li+li{border-top:1px solid var(--hair)}.cledger li .num{font-family:var(--mono);font-size:15px}.cledger li small{grid-column:1/-1;font-size:12.5px;color:var(--ink-3)}.cledger li.flag{box-shadow:inset 3px 0 0 var(--sig)}.cledger li.flag small{color:var(--ink)}.cledger li.tot{background:var(--sunk)}.ferr{margin:4px 0 0;font-size:13px;color:var(--red)}.ferr:empty{display:none}.cpreset{align-items:center;margin:0 0 18px}.cpreset span{font-size:13px;color:var(--ink-3);margin-right:4px}
 .cnums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:14px 0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--paper)}.cnums div{padding:10px 14px}.cnums div+div{border-left:1px solid var(--hair)}.cnums small{display:block;font-size:12.5px;color:var(--ink-3)}.cnums b{display:block;font-family:var(--mono);font-weight:500;font-size:17px;margin-top:2px}
 @media (max-width:520px){.cnums{grid-template-columns:repeat(2,minmax(0,1fr))}.cnums div:nth-child(3){border-left:0}.cnums div:nth-child(n+3){border-top:1px solid var(--hair)}}
 @media (min-width:1000px){.form.cform{max-width:1200px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);column-gap:56px;align-items:start}.cform>*{grid-column:1}.cform>#c-out{grid-column:2;grid-row:1 / span 5;position:sticky;top:88px}}
@@ -537,7 +543,31 @@ html:has(.go.ready){scroll-padding-bottom:110px}
 <script>
 (function () {
 'use strict';
-var SP = window.ShiftProof, M = SP._internal.money, $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+// Money fields are checked with the same strict rules as the commission check (commission.js: TallyCommission.parseMoney)
+// before the unchanged engine sees them: "10,00", "1,2", "99.999" or "-5" are rejected with a specific message, never reinterpreted.
+// "$1,250.00" is accepted and passed on as "1250.00". Rates may have up to four decimals (some payrolls use 16.4875).
+function strictMoney(E) {
+  var F = [['rate', function (i) { return i.rate; }, function (i, v) { i.rate = v; }, 4], ['rateChange', function (i) { return i.rateChange && i.rateChange.date ? i.rateChange.newRate : null; }, function (i, v) { i.rateChange.newRate = v; }, 4],
+    ['stub.gross', function (i) { return i.stub && i.stub.gross; }, function (i, v) { i.stub.gross = v; }, 2], ['stub.net', function (i) { return i.stub && i.stub.net; }, function (i, v) { i.stub.net = v; }, 2]];
+  function check(v, dp) {
+    var TC = window.TallyCommission; if (v == null || String(v).trim() === '') return { ok: true, v: v };
+    var s = String(v).trim(), m = s.match(/^(\$?\s*[\d,]+)\.(\d{3,4})$/);
+    if (dp === 4 && m && m[2].length <= 4) { var p0 = TC.parseMoney(m[1]); return p0.kind === 'invalid' ? { ok: false, msg: p0.msg } : { ok: true, v: String(p0.cents / 100) + '.' + m[2] }; }
+    var p = TC.parseMoney(s); if (p.kind === 'invalid') return { ok: false, msg: dp === 4 && /two decimal/.test(p.msg) ? 'Use at most four decimal places, like 16.4875.' : p.msg };
+    return { ok: true, v: p.normalized };
+  }
+  var W = {}; for (var k in E) W[k] = E[k];
+  W.investigate = function (inp, ev) {
+    if (!inp || !window.TallyCommission) return E.investigate(inp, ev);
+    var c = JSON.parse(JSON.stringify(inp)), bad = {};
+    F.forEach(function (f) { var v = f[1](c); if (v == null) return; var r = check(v, f[3]); if (r.ok) f[2](c, r.v); else { bad[f[0]] = r.msg; f[2](c, 'x'); } });
+    var r = E.investigate(c, ev);
+    if (Object.keys(bad).length && r && r.errors) r.errors.forEach(function (e) { if (bad[e.field]) e.msg = ({ rate: 'Hourly rate: ', rateChange: 'New rate: ', 'stub.gross': 'Gross pay: ', 'stub.net': 'Take-home: ' })[e.field] + bad[e.field]; });
+    return r;
+  };
+  return W;
+}
+var SP = strictMoney(window.ShiftProof), M = SP._internal.money, $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 var DAYFULL = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
 function countText(n) { return NUMW[n] || String(n); }
 var NUMW = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
@@ -806,6 +836,7 @@ function questionHTML(r) {
     body +=
       (allNotes.length > 1 ? '<button class="btn quiet cant" data-act="notes-all">Use the notes for ' + esc(allNotes.map(function (x) { return x.label.split(' ')[0]; }).join(', ').replace(/, ([^,]*)$/, ' and $1')) + '</button>' : '');
   } else if (kind === 'myEvidence' || kind === 'correctedTimes') {
+    function evNeeds(rr) { var o = []; (rr.ledger ? rr.ledger.days : []).forEach(function (d) { d.needs.forEach(function (n) { if (/^myEvidence:/.test(n)) o.push(n); }); }); return o; }
     var dn2 = dayOf(sh.label), shot = ex && ex.shots ? ex.shots[sh.id] : null, src = sh.corrected ? 'corrected' : sh.source;
     var nd = noDaily(r);   // without the daily timecard, the records request comes first; a receipt is optional extra
     h = head(nd ? 'Optional, while you wait for the timecard' : dn2 + ' \u00b7 ' + sh.label.split(' ')[1], kind === 'correctedTimes' ? 'What times does your proof show for ' + dn2 + '?' : 'Do you have anything showing when you left on ' + dn2 + '?');
@@ -816,7 +847,8 @@ function questionHTML(r) {
         (allShots.length > 1 ? '<button class="btn quiet cant" data-act="shots-all">Use all ' + countText(allShots.length).toLowerCase() + ' screenshots</button>' : '');
     }
     body += '<details' + (shot || nd ? '' : ' open') + '><summary>' + (shot ? 'Or enter what you have' : 'Enter what you have') + '</summary>' + proofForm(sh) + '</details>' +
-      '<button class="btn quiet cant" data-act="ans" data-k="myEvidence:' + sh.id + '" data-v="unavailable" data-l="' + dn2 + ': nothing to show">I don\u2019t have anything for ' + dn2 + '</button>';
+      '<button class="btn quiet cant" data-act="ans" data-k="myEvidence:' + sh.id + '" data-v="unavailable" data-l="' + dn2 + ': nothing to show">I don\u2019t have anything for ' + dn2 + '</button>' +
+      (evNeeds(r).length > 1 ? '<button class="btn quiet cant" data-act="ev-none-all" id="ev-none-all">I don\u2019t have records for the other days either</button><p class="fine">Tally will ask payroll for the timecard for those days instead. You can still add something for one day later.</p>' : '');
   } else if (kind === 'rateLines') {
     h = head('Next step', 'What rate is printed on the stub?');
     body = '<p>Look at the hours lines. If there are two rates, enter both, like <span style="font-family:var(--mono)">$16.00 + $16.48</span>.</p><label for="rl">Rate(s) on the stub</label><input type="text" id="rl" inputmode="decimal" aria-describedby="rl-err"><p class="err" id="rl-err" role="alert" hidden></p><div class="actions"><button class="btn primary" data-act="rate-submit">Save</button></div><button class="btn quiet cant" data-act="ans" data-k="rateLines" data-v="unavailable" data-l="Stub rate: can\u2019t see it">The stub doesn\u2019t show it</button>';
@@ -941,9 +973,9 @@ function entryHTML() {
     '<div><label for="f-pt">How I\u2019m paid</label><select id="f-pt" data-f="payType"><option value="hourly">Hourly</option><option value="tipped"' + (inp.payType === 'tipped' ? ' selected' : '') + '>Hourly plus tips</option><option value="salary"' + (inp.payType === 'salary' ? ' selected' : '') + '>Salary</option><option value="piece"' + (inp.payType === 'piece' ? ' selected' : '') + '>Piece rate or commission</option></select></div></div>' + fe('rateChange') + '</details></fieldset>';
   h += '<fieldset><legend>2 \u00b7 Your shifts</legend>';
   var us = me.usual || {};
-  h += '<div class="usual"><p class="hint" style="margin:0 0 4px"><b>Usual shift</b> (filled in for each day you tap; change any day afterwards). Break: enter it only if you\u2019re sure you took it. Not sure, or no break? Leave it blank, and don\u2019t copy the timecard\u2019s deduction: you\u2019ll be asked about that day.</p><div class="grid2 grid4">' +
+  h += '<div class="usual"><p class="hint" style="margin:0 0 4px"><b>Usual shift</b> (filled in for each day you tap; change any day afterwards). Break: enter it only if you\u2019re sure you took it. Not sure? Leave it blank: it isn\u2019t taken as proof you worked through. Don\u2019t copy the timecard\u2019s deduction.</p><div class="grid2 grid4">' +
     '<div><label for="u-in">Start</label><input type="time" id="u-in" data-u="in" value="' + esc(us.in || '') + '"></div><div><label for="u-out">End</label><input type="time" id="u-out" data-u="out" value="' + esc(us.out || '') + '"></div>' +
-    '<div><label for="u-brk">Break you\u2019re sure you took <small>min</small></label><input type="number" min="0" id="u-brk" data-u="breakMin" placeholder="blank if not sure" value="' + esc(us.breakMin != null && us.breakMin !== 0 ? us.breakMin : '') + '"></div></div></div>';
+    '<div><label for="u-brk">Break you\u2019re sure you took <small>min</small></label><input type="number" min="0" id="u-brk" data-u="breakMin" placeholder="blank if not sure" value="' + esc(us.breakMin != null ? us.breakMin : '') + '"></div></div></div>';
   if (me.undoSnap) h += '<p class="notice" role="status">' + esc(me.undoText || 'Removed a shift.') + ' <button class="btn small" data-act="undo-remove">Undo</button></p>';
   if (dates.length) h += '<p class="hint" style="margin:8px 0 4px">Tap every day you worked, in any order.</p><div class="chips" role="group" aria-label="Days in this pay period">' + dates.map(function (d) { var l = SP._internal.dayLabel(d).split(' '); return '<button type="button" class="chip" data-act="day" data-d="' + d + '" aria-pressed="' + (used[d] ? 'true' : 'false') + '">' + l[0] + '<small>' + l[1] + '</small></button>'; }).join('') + '</div>';
   else h += '<p class="hint" style="margin:0 0 8px">Enter the pay period dates to pick days quickly, or add shifts one at a time.</p>';
@@ -954,7 +986,7 @@ function entryHTML() {
       '<div><label for="s-d-' + s.id + '">Date<span class="sr"> for ' + esc(l) + '</span></label><input type="date" id="s-d-' + s.id + '" data-s="' + i + '" data-p="date" value="' + esc(s.date) + '"></div>' +
       '<div><label for="s-i-' + s.id + '">Start<span class="sr"> for ' + esc(l) + '</span></label><input type="time" id="s-i-' + s.id + '" data-s="' + i + '" data-p="in" value="' + esc(s.in) + '"></div>' +
       '<div><label for="s-o-' + s.id + '">End<span class="sr"> for ' + esc(l) + '</span></label><input type="time" id="s-o-' + s.id + '" data-s="' + i + '" data-p="out" value="' + esc(s.out) + '"></div>' +
-      '<div><label for="s-b-' + s.id + '">Break you\u2019re sure you took <small>min</small><span class="sr"> for ' + esc(l) + '</span></label><input type="number" min="0" id="s-b-' + s.id + '" data-s="' + i + '" data-p="breakMin" placeholder="blank if not sure" value="' + esc(s.breakMin ? s.breakMin : '') + '"></div>' +
+      '<div><label for="s-b-' + s.id + '">Break you\u2019re sure you took <small>min</small><span class="sr"> for ' + esc(l) + '</span></label><input type="number" min="0" id="s-b-' + s.id + '" data-s="' + i + '" data-p="breakMin" placeholder="blank if not sure" value="' + esc(s.breakMin != null ? s.breakMin : '') + '"></div>' +
       '<div><label for="s-s-' + s.id + '">Times from<span class="sr"> for ' + esc(l) + '</span></label><select id="s-s-' + s.id + '" data-s="' + i + '" data-p="source">' + srcOpt(s.source) + '</select></div></div>' +
       (a ? '<p class="hint">Ends the next day (overnight).</p>' : '') + (ef[f] ? '<p class="err">' + esc(ef[f].join(' ')) + '</p>' : '') + '</div>';
   });
@@ -1281,6 +1313,7 @@ document.addEventListener('click', function (e) {
   if (b.classList.contains('row')) { var k = +b.dataset.k, s = sess(), sid = b.dataset.id; s.sel = s.sel === sid ? null : sid; renderMain(); var q = $('#qh'); if (q && s.sel != null) q.focus(); else { var rb = document.querySelector('.row[data-k="' + k + '"]'); if (rb) rb.focus(); } return; }
   var act = b.dataset.act, r = lastR, ex = EX[mode];
   if (act === 'compare') { var m = {}; r.ctx.shifts.forEach(function (s) { m['paid:' + s.id] = String(ex.timecard[s.id][0]); m['ded:' + s.id] = String(ex.timecard[s.id][1]); }); answer(m, 'Compared the daily timecard'); }
+  else if (act === 'ev-none-all') { var o5 = {}; (r.ledger ? r.ledger.days : []).forEach(function (d) { d.needs.forEach(function (n) { if (/^myEvidence:/.test(n)) o5[n] = 'unavailable'; }); }); answer(o5, 'No records for any of these days'); }
   else if (act === 'ans') answer((function () { var o = {}; o[b.dataset.k] = b.dataset.v; return o; })(), b.dataset.l);
   else if (act === 'notes-all') { var mm = {}, names = []; r.ledger.days.forEach(function (d) { if (d.needs.some(function (n) { return /^took:/.test(n); }) && ex.notes[d.id]) { mm['took:' + d.id] = 'worked'; names.push(d.label.split(' ')[0]); } }); answer(mm, names.join(', ') + ': worked through the break (shift notes)'); }
   else if (act === 'shot') { var sh = ex && ex.shots && ex.shots[b.dataset.id], o2 = {}; if (!sh) return; o2['proof:' + b.dataset.id] = { start: { kind: 'exact', t: sh[0] }, end: { kind: 'exact', t: sh[1] } }; answer(o2, dayOf(shiftOfKey(r, 'x:' + b.dataset.id).label) + ': clock screenshot shows ' + t12(sh[0]) + '\u2013' + t12(sh[1])); }
@@ -1380,20 +1413,28 @@ function cExample() { return { separate: true, hourlyLine: '360.00', commissionL
   sales: [{ id: 1, label: 'Paddle, Jan 12', amount: '10.00', timing: 'now', listed: false }, { id: 2, label: 'Paddle, Jan 14', amount: '10.00', timing: 'now', listed: false }, { id: 3, label: 'Membership, Jan 15', amount: '10.00', timing: 'unknown', listed: false }] }; }
 function cBlank() { return { separate: true, hourlyLine: '', commissionLine: '', gross: '', period: '', itemized: 'no', complete: false, overtime: false, sales: [{ id: 1, label: '', amount: '', timing: 'unknown', listed: false }] }; }
 function cState() { var k = CX.cur; if (!CX[k]) CX[k] = k === 'ex' ? cExample() : cBlank(); return CX[k]; }
-var CHEAD = { duplicate: 'Check for a sale entered twice', otherPeriod: 'This line is for an earlier period', agrees: 'The commission line agrees with what\u2019s due now', timing: 'Ask when the rest pays out', extra: 'The line is more than you expected now', blank: 'No commission line on this stub', unseparated: 'Hourly pay and commission aren\u2019t separated', mismatch: 'The lines don\u2019t add up to gross pay', invalid: 'Check the amounts' };
+var CHEAD = { duplicate: 'Check for a sale entered twice', otherPeriod: 'This line is for an earlier period', agrees: 'The commission line agrees with what\u2019s due now', timing: 'Ask when the rest pays out', extra: 'The line is more than you expected now', blank: 'No commission line on this stub', unseparated: 'Hourly pay and commission aren\u2019t separated', mismatch: 'The lines don\u2019t add up to gross pay', invalid: 'Check the amounts', nothing: 'No sales entered to compare', pickListed: 'Tick the sales payroll\u2019s list shows', conflict: 'The listed sales don\u2019t add up to the line', incomplete: 'Ask for the full list of sales', salesDiffer: 'The total matches. The sales don\u2019t.', salesDifferTotal: 'The sales on the list aren\u2019t the ones you expected', early: 'A later sale was paid on this check' };
 function cResultHTML(st) {
   var r = TallyCommission.check(st), C = TallyCommission.money, head = r.state === 'ask' ? (r.named.length ? 'Ask about the ' + r.named.join(', ') + ' commission \u00b7 ' + C(r.askCents) : 'Worth asking about \u00b7 ' + C(r.askCents)) : CHEAD[r.state];
   var why = '';
-  if (r.state === 'agrees') why = 'The ' + C(r.paidCents) + ' line equals the ' + C(r.nowCents) + ' you expect on this check' + (r.laterCents ? '; ' + C(r.laterCents) + ' (' + r.laterLabels.join(', ') + ') is due later' : '') + '. ' + (st.itemized === 'yes' ? '' : 'Without a list of sales, that shows the total agrees, not which sales it paid.');
-  else if (r.state === 'ask') why = 'You expect ' + C(r.nowCents) + ' on this check and the line shows ' + C(r.paidCents) + '. ' + (r.named.length ? 'The complete breakdown lists every other sale, so the missing one is ' + r.named.join(', ') + '.' : 'With one total and no list of sales, there\u2019s no basis to say which sale is missing. Ask for the breakdown.');
+  if (r.state === 'agrees') why = 'The ' + C(r.paidCents) + ' line equals the ' + C(r.nowCents) + ' you expect on this check' + (r.laterCents ? '; ' + C(r.laterCents) + ' (' + r.laterLabels.join(', ') + ') is due later' : '') + '. ' + (r.basis === 'itemized' ? 'The complete list shows the sales you expected on this check.' + (r.paidUnknownLabels.length ? ' It also includes ' + r.paidUnknownLabels.join(', ') + ', whose timing you weren\u2019t sure about.' : '') : 'Without a list of sales, that shows the total agrees, not which sales it paid.');
+  else if (r.state === 'ask') why = 'You expect ' + C(r.nowCents) + ' on this check and the line shows ' + C(r.paidCents) + '. ' + (r.named.length ? 'Payroll\u2019s complete list doesn\u2019t include ' + r.named.join(', ') + ', which you expected on this check.' : 'With one total and no list of sales, there\u2019s no basis to say which sale is missing. Ask for the breakdown.');
   else if (r.state === 'timing') why = 'You don\u2019t know yet when ' + r.unknownLabels.join(', ') + ' pays out, so Tally doesn\u2019t treat it as missing. ' + (r.extraCents ? 'The line is ' + C(r.extraCents) + ' more than the sales you know are due, but without a breakdown that can\u2019t be matched to a sale.' : 'What you know is due now (' + C(r.nowCents) + ') matches the line.');
   else if (r.state === 'extra') why = 'The line is ' + C(r.extraCents) + ' more than you expected now. It may include a sale from an earlier period. It never offsets a gap in your hourly pay.';
+  else if (r.state === 'nothing') why = 'Add the sales you expect commission for. Tally has nothing to compare the ' + C(r.paidCents) + ' line with yet.';
+  else if (r.state === 'pickListed') why = 'You said payroll lists sales. Tick each sale that appears on that list, then say whether the list is complete.';
+  else if (r.state === 'conflict') why = 'The sales you ticked as listed add up to ' + C(r.listedCents) + ', but the line shows ' + C(r.paidCents) + '. Until the records agree, Tally won\u2019t say this line is fine or name a missing sale.';
+  else if (r.state === 'incomplete') why = 'The listed sales add up to the line, but payroll hasn\u2019t confirmed the list is every sale on this check, so Tally won\u2019t call any sale missing.';
+  else if (r.state === 'salesDiffer') why = 'You expected ' + C(r.nowCents) + ' and received ' + C(r.paidCents) + '. The list includes ' + r.earlyLabels.join(', ') + ', which you expected later, and leaves out ' + r.absentLabels.join(', ') + ', which you expected on this check. An early payout isn\u2019t necessarily a mistake, so ask rather than claim anything is owed.';
+  else if (r.state === 'salesDifferTotal') why = 'The complete list includes ' + r.earlyLabels.join(', ') + ', which you expected later or weren\u2019t sure about, and leaves out ' + r.absentLabels.join(', ') + '. Ask which sales the line covers before treating any amount as missing.';
+  else if (r.state === 'early') why = 'The complete list includes ' + r.earlyLabels.join(', ') + ', which you expected on a later check. That may simply be early. Ask so the same sale isn\u2019t expected again later.';
   else if (r.state === 'duplicate') why = 'Two entries have the same label and amount, which would double what you expect. Tally holds every amount until that\u2019s sorted out.';
   else if (r.state === 'otherPeriod') why = 'The stub says this commission is for an earlier period, so it can\u2019t show whether this period\u2019s sales were paid. It never offsets a gap in your hourly pay.';
   else if (r.state === 'blank') why = 'A blank line isn\u2019t the same as $0.00. The commission may have been left off, paid separately or not be due yet.';
   else if (r.state === 'unseparated') why = 'With only one total, a commission could hide missing hours, or the reverse. Tally won\u2019t check either until the lines are separate.';
   else if (r.state === 'mismatch') why = 'Hourly ' + C(r.mismatch.hourly) + ' + commission ' + C(r.mismatch.line) + ' \u2260 gross ' + C(r.mismatch.gross) + '.';
-  var nums = r.state === 'invalid' || r.state === 'unseparated' || r.state === 'mismatch' || r.state === 'duplicate' || r.state === 'otherPeriod' ? '' : '<div class="cnums"><div><small>Due now, by your plan</small><b>' + C(r.nowCents) + '</b></div><div><small>On this check</small><b>' + (r.paidCents == null ? 'blank' : C(r.paidCents)) + '</b></div><div><small>Due later</small><b>' + C(r.laterCents) + '</b></div><div><small>Timing unknown</small><b>' + C(r.unknownCents) + '</b></div></div>';
+  var SST = { paid: ['Expected now', 'on the list'], absent: ['Expected now', 'not on the complete list'], notListed: ['Expected now', 'not on the list so far'], early: ['Expected later', 'on the list: early?'], paidUnknown: ['Timing unsure', 'on the list'], later: ['Expected later', 'not on the list, as expected'], open: ['Timing unsure', 'not on the list'] };
+  var nums = r.state === 'invalid' || r.state === 'unseparated' || r.state === 'mismatch' || r.state === 'duplicate' || r.state === 'otherPeriod' || r.state === 'nothing' ? '' : r.basis === 'itemized' && r.state !== 'pickListed' ? '<ul class="cledger" aria-label="Sale by sale">' + r.sales.map(function (x) { var t = SST[x.status], flag = x.status === 'absent' || x.status === 'early' || (x.status === 'paidUnknown' && r.state !== 'agrees') ? ' flag' : ''; return '<li class="' + x.status + flag + '"><b>' + esc(x.label) + '</b><span class="num">' + C(x.cents) + '</span><small>' + t[0] + ' \u00b7 ' + t[1] + '</small></li>'; }).join('') + '<li class="tot"><b>Listed total</b><span class="num">' + C(r.listedCents) + '</span><small>Line on the stub: ' + C(r.paidCents) + (r.listedCents === r.paidCents ? ' \u00b7 matches' : ' \u00b7 doesn\u2019t match') + '</small></li></ul>' : '<div class="cnums"><div><small>Due now, by your plan</small><b>' + C(r.nowCents) + '</b></div><div><small>On this check</small><b>' + (r.paidCents == null ? 'blank' : C(r.paidCents)) + '</b></div><div><small>Due later</small><b>' + C(r.laterCents) + '</b></div><div><small>Timing unknown</small><b>' + C(r.unknownCents) + '</b></div></div>';
   var errs = r.errors.map(function (e) { return '<p class="err">' + esc(e.msg) + '</p>'; }).join(''), warns = r.warnings.length ? '<div class="notice" role="note">' + r.warnings.map(esc).join('<br>') + '</div>' : '';
   return { r: r, html: '<section class="card result" aria-labelledby="crh"><p class="eyebrow">What the commission line shows</p><h2 id="crh" tabindex="-1">' + esc(head) + '</h2>' + nums + '<p>' + esc(why) + '</p>' + errs + warns + '<p class="fine">' + esc(r.scope) + '</p></section>' };
 }
@@ -1415,36 +1456,40 @@ function cTiming(s, i) {
     return '<button type="button" class="btn small' + (s.timing === o[0] ? ' on' : '') + '" aria-pressed="' + (s.timing === o[0]) + '" data-c-act="timing" data-i="' + i + '" data-v="' + o[0] + '" id="ct-' + i + '-' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
 }
 function commissionHTML() {
-  var st = cState(), ex = CX.cur === 'ex', f = function (k, lab, hint) { return '<div><label for="c-' + k + '">' + lab + (hint ? ' <small>' + hint + '</small>' : '') + '</label>' + (ex ? '<p class="cval num" id="c-' + k + '">' + (st[k] === '' ? 'blank' : '$' + esc(st[k])) + '</p>' : '<input type="text" inputmode="decimal" id="c-' + k + '" data-c="' + k + '" value="' + esc(st[k]) + '">') + '</div>'; };
+  var st = cState(), ex = CX.cur === 'ex', f = function (k, lab, hint) { return '<div><label for="c-' + k + '">' + lab + (hint ? ' <small>' + hint + '</small>' : '') + '</label>' + (ex ? '<p class="cval num" id="c-' + k + '">' + (st[k] === '' ? 'blank' : '$' + esc(st[k])) + '</p>' : '<input type="text" inputmode="decimal" id="c-' + k + '" data-c="' + k + '" value="' + esc(st[k]) + '" aria-describedby="c-e-' + k + '"><p class="ferr" id="c-e-' + k + '"></p>') + '</div>'; };
   var h = '<div class="form cform"><div><p class="kicker">' + (ex ? '<em>Fictional example</em> \u00b7 hourly pay plus commission' : 'Your commission line \u00b7 stays on this device') + '</p><h1>Does this commission belong on this check?</h1><p class="sub">' + (ex ? 'Same paycheck every time: $360 hourly plus a $20 commission line. Change when the membership pays and watch the answer change.' : 'Enter the commission line from your stub and the sales you expect it to cover, under your own plan. Nothing you type leaves this page.') + '</p></div>';
+  if (ex) h += '<div class="cseg cpreset" role="group" aria-label="Example scenario"><span>Try:</span><button type="button" class="btn small' + (CX.preset !== 'sales' ? ' on' : '') + '" aria-pressed="' + (CX.preset !== 'sales') + '" data-c-act="preset" data-v="total" id="cp-total">Only a total</button><button type="button" class="btn small' + (CX.preset === 'sales' ? ' on' : '') + '" aria-pressed="' + (CX.preset === 'sales') + '" data-c-act="preset" data-v="sales" id="cp-sales">Total matches, sales don\u2019t</button></div>';
   h += '<fieldset><legend>1 \u00b7 This check</legend>';
   if (!ex) h += '<div class="cseg" role="group" aria-label="How the stub shows pay"><button type="button" class="btn small' + (st.separate ? ' on' : '') + '" aria-pressed="' + !!st.separate + '" data-c-act="sep" data-v="1">Separate hourly and commission lines</button><button type="button" class="btn small' + (!st.separate ? ' on' : '') + '" aria-pressed="' + !st.separate + '" data-c-act="sep" data-v="0">One total only</button></div>';
   h += '<div class="grid2 grid4">' + (st.separate ? f('hourlyLine', 'Hourly pay line') + f('commissionLine', 'Commission line', ex ? '' : 'blank if the stub has none') : '') + f('gross', 'Gross pay', 'before taxes') + '</div>';
   h += ex ? '<p class="hint">20 hours \u00d7 $18.00 = $360.00 hourly. Two paddles and one membership sold this period, each $10.00 commission under the worker\u2019s plan (all fictional).</p>' : '<label class="cchk"><input type="checkbox" data-c-chk="overtime"' + (st.overtime ? ' checked' : '') + '> This check has overtime, or I don\u2019t know when my workweek starts</label><label class="cchk"><input type="checkbox" data-c-chk="earlier"' + (st.linePeriod === 'earlier' ? ' checked' : '') + '> The stub says this commission is for an earlier period</label>';
   h += '</fieldset><fieldset><legend>2 \u00b7 Sales you expect commission for</legend><div class="csales">';
   st.sales.forEach(function (s, i) {
-    h += '<div class="csale"><div class="grid2">' + (ex ? '<p class="cval"><b>' + esc(s.label) + '</b> \u00b7 $' + esc(s.amount) + '</p>' : '<div><label for="cs-l-' + i + '">Sale <small>date or label, no customer names</small></label><input type="text" id="cs-l-' + i + '" data-cs="label" data-i="' + i + '" value="' + esc(s.label) + '"></div><div><label for="cs-a-' + i + '">Commission you expect</label><input type="text" inputmode="decimal" id="cs-a-' + i + '" data-cs="amount" data-i="' + i + '" value="' + esc(s.amount) + '"></div>') + '</div>' + cTiming(s, i) +
+    h += '<div class="csale"><div class="grid2">' + (ex ? '<p class="cval"><b>' + esc(s.label) + '</b> \u00b7 $' + esc(s.amount) + '</p>' : '<div><label for="cs-l-' + i + '">Sale <small>date or label, no customer names</small></label><input type="text" id="cs-l-' + i + '" data-cs="label" data-i="' + i + '" value="' + esc(s.label) + '"></div><div><label for="cs-a-' + i + '">Commission you expect</label><input type="text" inputmode="decimal" id="cs-a-' + i + '" data-cs="amount" data-i="' + i + '" value="' + esc(s.amount) + '" aria-describedby="c-e-sale:' + i + '"><p class="ferr" id="c-e-sale:' + i + '"></p></div>') + '</div>' + cTiming(s, i) +
       (st.itemized === 'yes' ? '<label class="cchk"><input type="checkbox" data-c-listed="' + i + '"' + (s.listed ? ' checked' : '') + '> Listed on payroll\u2019s breakdown</label>' : '') + (ex ? '' : '<button type="button" class="btn quiet small" data-c-act="del" data-i="' + i + '">Remove</button>') + '</div>';
   });
   h += '</div>' + (ex ? '' : '<p class="hint">Choose \u201cI don\u2019t know\u201d for a sale that was returned or may not count under your plan. Tally keeps it open instead of treating it as owed.</p><button type="button" class="btn" data-c-act="add">Add a sale</button>') + '</fieldset>';
   h += '<fieldset><legend>3 \u00b7 Does payroll list which sales the line covers?</legend><div class="cseg" role="group" aria-label="Itemized"><button type="button" class="btn small' + (st.itemized !== 'yes' ? ' on' : '') + '" aria-pressed="' + (st.itemized !== 'yes') + '" data-c-act="item" data-v="no">No, just a total</button><button type="button" class="btn small' + (st.itemized === 'yes' ? ' on' : '') + '" aria-pressed="' + (st.itemized === 'yes') + '" data-c-act="item" data-v="yes">Yes, it lists sales</button></div>' +
     (st.itemized === 'yes' ? '<label class="cchk"><input type="checkbox" data-c-chk="complete"' + (st.complete ? ' checked' : '') + '> Payroll confirmed the list is every sale on this check</label>' : '') + '</fieldset>';
   var res = cResultHTML(st);
+  h += '<button type="button" class="cpeek" data-c-act="peek" id="cpeek"><small>Result</small> <span id="cpeek-t">' + esc($tmpHead(res.html)) + '</span> <span aria-hidden="true">\u2193</span></button>';
   h += '<div id="c-out">' + res.html + (res.r.state === 'invalid' ? '' : cDraftHTML(res.r)) + '</div>';
   h += '<div class="actions">' + (ex ? '<a class="btn" href="#commission/me">Check my own commission line</a>' : '<a class="btn" href="#commission">See the fictional example</a>') + '<a class="btn quiet" href="#me">Back to the hourly check</a><a class="btn quiet" href="#home">Back to the examples</a></div></div>';
   return h;
 }
 function renderCommission(focusId) {
   var main = $('#main'); main.className = ''; renderNav(); document.title = (CX.cur === 'ex' ? 'Fictional commission example' : 'Your commission line') + ' \u00b7 Tally';
-  main.innerHTML = commissionHTML(); var fe = focusId && document.getElementById(focusId); if (fe) fe.focus();
+  main.innerHTML = commissionHTML(); cFieldErrors(TallyCommission.check(cState())); var fe = focusId && document.getElementById(focusId); if (fe) fe.focus();
   var r = TallyCommission.check(cState()), st0 = $('#status'); if (st0) st0.textContent = $('#crh') ? $('#crh').textContent : '';
 }
-function cRefreshOut() { var res = cResultHTML(cState()), o = $('#c-out'); if (o) o.innerHTML = res.html + (res.r.state === 'invalid' ? '' : cDraftHTML(res.r)); var st0 = $('#status'); if (st0 && $('#crh')) st0.textContent = $('#crh').textContent; }
+function cFieldErrors(r) { document.querySelectorAll('.cform .ferr').forEach(function (p) { var f = r.errors.filter(function (e) { return 'c-e-' + e.field === p.id; })[0], inp = p.previousElementSibling; p.textContent = f ? f.msg.replace(/^[^:]*: /, '') : ''; if (inp) { if (f) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); } }); }
+function $tmpHead(html) { var m = /<h2 id="crh"[^>]*>([^<]*)</.exec(html); var t = document.createElement('textarea'); t.innerHTML = m ? m[1] : ''; return t.value; }
+function cRefreshOut() { var res = cResultHTML(cState()), o = $('#c-out'); if (o) o.innerHTML = res.html + (res.r.state === 'invalid' ? '' : cDraftHTML(res.r)); var pk = $('#cpeek-t'); if (pk) pk.textContent = $tmpHead(res.html); cFieldErrors(res.r); var st0 = $('#status'); if (st0 && $('#crh')) st0.textContent = $('#crh').textContent; }
 document.addEventListener('input', function (e) {
   var t = e.target; if (mode !== 'c') return; var st = cState();
   if (t.id === 'cmsg-t') { var d = CX.draft[CX.cur]; if (d) { d.text = t.value; d.edited = t.value !== d.base; } return; }
   if (t.dataset.c) { st[t.dataset.c] = t.value; cRefreshOut(); }
-  else if (t.dataset.cs) { st.sales[+t.dataset.i][t.dataset.cs] = t.value; st.sales[+t.dataset.i].listed = st.sales[+t.dataset.i].listed && t.dataset.cs !== 'amount'; cRefreshOut(); }
+  else if (t.dataset.cs) { st.sales[+t.dataset.i][t.dataset.cs] = t.value; cRefreshOut(); }   // policy: a tick says payroll listed this sale row; editing its label, amount or timing keeps the tick, and the result is recomputed from what is on screen
 });
 document.addEventListener('change', function (e) {
   var t = e.target; if (mode !== 'c') return; var st = cState();
@@ -1454,6 +1499,8 @@ document.addEventListener('change', function (e) {
 });
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('[data-c-act]'); if (!b || mode !== 'c') return; var st = cState(), a = b.dataset.cAct, d = CX.draft[CX.cur];
+  if (a === 'peek') { var hh = $('#crh'); if (hh) { hh.scrollIntoView({ block: 'start' }); hh.focus({ preventScroll: true }); } return; }
+  if (a === 'preset') { CX.preset = b.dataset.v; CX.ex = cExample(); if (b.dataset.v === 'sales') { CX.ex.sales[2].timing = 'later'; CX.ex.itemized = 'yes'; CX.ex.complete = true; CX.ex.sales[0].listed = true; CX.ex.sales[2].listed = true; } renderCommission(b.id); return; }
   if (a === 'timing') { st.sales[+b.dataset.i].timing = b.dataset.v; renderCommission(b.id); }
   else if (a === 'item') { st.itemized = b.dataset.v; if (b.dataset.v !== 'yes') { st.complete = false; st.sales.forEach(function (s) { s.listed = false; }); } renderCommission(); var q = document.querySelector('[data-c-act="item"][data-v="' + b.dataset.v + '"]'); if (q) q.focus(); }
   else if (a === 'sep') { st.separate = b.dataset.v === '1'; if (!st.separate) { st.hourlyLine = ''; st.commissionLine = ''; } renderCommission(); }
