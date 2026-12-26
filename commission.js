@@ -154,6 +154,7 @@
   function describe(r) {
     var C = M, L = r.paidCents, N = r.nowCents, d = { head: '', why: '', idle: null };
     function j(a) { return list(a); }
+    function po(a) { return a.length > 1 ? ' pay out' : ' pays out'; }   // verb agrees with the number of sales named
     var later = r.basis === 'itemized' ? r.sales.filter(function (x) { return x.status === 'later'; }).map(function (x) { return x.label; }) : r.laterLabels || [];
     var laterNote = later.length ? ' Look for ' + j(later) + ' on a later check.' : '';
     switch (r.state) {
@@ -185,20 +186,20 @@
         d.why = 'Your ' + C(L) + ' line matches the sales on payroll\u2019s list. The list includes ' + j(r.earlyLabels) + ', which you expected on a later check.' + (r.paidUnknownLabels.length ? ' It also includes ' + j(r.paidUnknownLabels) + ', whose payout timing you weren\u2019t sure about.' : '') + ' That may simply be early. Ask so the same sale isn\u2019t expected again later.';
         break;
       case 'timing':
-        d.head = 'Ask when the rest pays out';
-        d.why = 'You don\u2019t know yet when ' + j(r.unknownLabels) + ' pays out, so Tally doesn\u2019t treat it as missing. ' + (r.extraCents ? 'The line is ' + C(r.extraCents) + ' more than the ' + C(N) + ' you know is due now, but without a breakdown that can\u2019t be matched to a sale.' : 'The ' + C(L) + ' line equals the ' + C(N) + ' you know is due now.');
+        d.head = N ? 'Ask when the rest pays out' : r.unknownLabels.length > 1 ? 'Ask when these sales pay out' : 'Ask when this sale pays out';
+        d.why = 'You don\u2019t know yet when ' + j(r.unknownLabels) + po(r.unknownLabels) + ', so Tally doesn\u2019t treat ' + (r.unknownLabels.length > 1 ? 'them' : 'it') + ' as missing. ' + (r.extraCents ? 'The line is ' + C(r.extraCents) + ' more than the ' + C(N) + ' you know is due now. Some or all of that could be the commission for ' + j(r.unknownLabels) + ', but without a breakdown it can\u2019t be matched to a sale.' : 'The ' + C(L) + ' line equals the ' + C(N) + ' you know is due now.');
         break;
       case 'extra': d.head = 'The line is more than you expected now'; d.why = 'The line is ' + C(r.extraCents) + ' more than the ' + C(N) + ' you expected now. It may include a sale from an earlier period. It never offsets a gap in your hourly pay.'; break;
       case 'agrees':
         if (r.basis === 'itemized') {
           if (r.paidUnknownLabels.length) {
             d.head = 'The line matches payroll\u2019s list';
-            d.why = 'Your ' + C(L) + ' commission line matches the listed sales. You weren\u2019t sure when ' + j(r.paidUnknownLabels) + ' would pay out, but the breakdown shows it was included on this check.' + (r.paidLabels.length ? ' The sales you expected on this check (' + j(r.paidLabels) + ') are on the list too.' : '');
+            d.why = 'Your ' + C(L) + ' commission line matches the listed sales. You weren\u2019t sure when ' + j(r.paidUnknownLabels) + ' would pay out, but the breakdown shows ' + (r.paidUnknownLabels.length > 1 ? 'they were' : 'it was') + ' included on this check.' + (r.paidLabels.length ? ' The sales you expected on this check (' + j(r.paidLabels) + ') are on the list too.' : '');
           } else {
             d.head = 'The commission line agrees with what\u2019s due now';
             d.why = 'Your ' + C(L) + ' line matches the listed sales, which are the ' + C(N) + ' you expected on this check.';
           }
-          if (r.openLabels.length) d.why += ' You don\u2019t know yet when ' + j(r.openLabels) + ' pays out.';
+          if (r.openLabels.length) d.why += ' You don\u2019t know yet when ' + j(r.openLabels) + po(r.openLabels) + '.';
         } else {
           d.head = 'The commission line agrees with what\u2019s due now';
           d.why = 'The ' + C(L) + ' line equals the ' + C(N) + ' you expect on this check' + (r.laterCents ? '; ' + C(r.laterCents) + ' (' + j(r.laterLabels) + ') is due later' : '') + '. Without a list of sales, that shows the total agrees, not which sales it paid.';

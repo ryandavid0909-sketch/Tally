@@ -11,8 +11,8 @@ home: RESULT 32 passed, 0 failed
 viewport: RESULT 39 passed, 0 failed
 tally: RESULT 69 passed, 0 failed
 commission: RESULT 23 passed, 0 failed
-evidence: RESULT 43 passed, 0 failed
-total: 341 passed, 0 failed
+evidence: RESULT 48 passed, 0 failed
+total: 346 passed, 0 failed
 
 == Hourly engine regressions (JavaScriptCore) ==
 regress_v3: regress_v3: 35 passed, 0 failed

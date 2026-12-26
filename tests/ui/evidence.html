@@ -41,6 +41,21 @@ function () { click('[data-c-chk=complete]'); ok(/Ask for the full list/.test(tx
 function () { click('[data-c-listed="1"]'); ok(/don\u2019t add up/.test(txt('#crh')) && /add up to \$30\.00/.test(msg()) && !/agrees/.test(txt('#crh')), 'B: listed $30 vs $20 line: records conflict before any all-clear', txt('#crh')); },
 function () { click('#cp-sales'); ok(/The total matches\. The sales don\u2019t\./.test(txt('#crh')) && $('#cp-sales').getAttribute('aria-pressed') === 'true', 'B: one-click example scenario shows the matching-total case', txt('#crh')); },
 function () { click('#cp-total'); ok(/Ask when the rest pays out/.test(txt('#crh')), 'B: switching back restores the totals-only example', txt('#crh')); },
+// Judge review: an unknown-timing sale may explain a higher line; no "the rest" when nothing is known due now
+function () { me4(); setf('#cs-a-0', '10'); },
+function () { var w = txt('#c-out'); ok(/Ask when this sale pays out/.test(txt('#crh')) && /could be the commission for Paddle 01/.test(w), 'unknown timing: a higher line may be that sale; heading has no "rest" when nothing is due now', txt('#crh') + ' | ' + w.slice(0, 300)); },
+// Judge review: two unknown sales on a complete list: plural grammar
+function () { setf('#cs-a-0', '10'); click('[data-c-act=add]'); },
+function () { setv('#cs-l-1', 'Membership 02'); setf('#cs-a-1', '10'); click('[data-c-act=item][data-v=yes]'); },
+function () { click('[data-c-listed="0"]'); },
+function () { click('[data-c-listed="1"]'); },
+function () { click('[data-c-chk=complete]'); var w = txt('#c-out'); ok(/they were included on this check/.test(w) && !/it was included/.test(w), 'two unknown-timing sales: "they were included"', w.slice(0, 400)); },
+// Judge review: a list that doesn't add up gives no per-sale "not on the complete list"
+function () { ct(0, 'now'); ct(1, 'now'); },
+function () { click('[data-c-listed="0"]'); },
+function () { var w = txt('.cledger'); ok(/don\u2019t add up/.test(txt('#crh')) && !/not on the complete list/.test(w) && /not ticked/.test(w), 'conflict: unticked rows say "not ticked", not "not on the complete list"', txt('#crh') + ' | ' + w); },
+function () { click('[data-c-act=del][data-i="1"]'); },
+function () { click('[data-c-listed="0"]'); click('[data-c-act=item][data-v=no]'); ok($$('[id^=cs-a-]').length === 1, 'cleanup: back to one sale, no list', String($$('[id^=cs-a-]').length)); },
 // Reviewed case 1: one $20 sale, timing unknown, listed, complete
 function () { me4(); setf('#cs-a-0', '20'); ct(0, 'unknown'); },
 function () { click('[data-c-act=item][data-v=yes]'); },
@@ -64,7 +79,8 @@ function () { click('[data-c-chk=complete]'); ok(/agrees/.test(txt('#crh')), 'C:
 function () { setf('#cs-a-0', '25'); ok(D.activeElement && D.activeElement.id === 'cs-a-0', 'C: focus stays in the amount field while typing');
   ok($('[data-c-listed="0"]').checked && /don\u2019t add up/.test(txt('#crh')) && /\$25\.00/.test(txt('.cledger')), 'C: $25 listed vs $20 line: tick still shown and result is a conflict', txt('#crh'));
   ok(/changed this amount after ticking it/.test(txt('.cledger')), 'C: an amount edited after its tick is flagged for re-checking', txt('.cledger')); },
-function () { setf('#cs-a-0', '20'); ok($('[data-c-listed="0"]').checked && /agrees/.test(txt('#crh')) && /Listedtotal\$20\.00/.test(txt('.cledger').replace(/\s/g, '')) && !/\$0\.00/.test(txt('.cledger')), 'C: back to $20: tick, ledger and result agree; no "$0 listed"', txt('.cledger')); },
+function () { setf('#cs-a-0', '20'); ok(!/changed this amount after ticking it/.test(txt('.cledger')), 'C: changed back to the ticked amount: no re-check flag', txt('.cledger'));
+  ok($('[data-c-listed="0"]').checked && /agrees/.test(txt('#crh')) && /Listedtotal\$20\.00/.test(txt('.cledger').replace(/\s/g, '')) && !/\$0\.00/.test(txt('.cledger')), 'C: back to $20: tick, ledger and result agree; no "$0 listed"', txt('.cledger')); },
 function () { click(byText('button', 'Add a sale')); setv('#cs-l-1', 'Membership 02'); setv('#cs-a-1', '10'); ct(1, 'now'); },
 function () { ok(/Ask about the Membership 02 commission \u00b7 \$10\.00/.test(txt('#crh')) && !$('[data-c-listed="1"]').checked, 'C: a new unticked sale is named from the complete list', txt('#crh')); click($$('[data-c-act=del]')[0]); },
 function () { ok($$('[data-c-listed]').length === 1 && !$('[data-c-listed="0"]').checked && /don\u2019t add up|Tick the sales/.test(txt('#crh')), 'C: deleting the listed sale removes its tick; the remaining sale is not shown as listed', txt('#crh') + ' | ' + $$('[data-c-listed]').map(function (x) { return x.checked; })); },
