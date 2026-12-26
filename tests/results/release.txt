@@ -1,8 +1,8 @@
-Tally release run, freeze candidate, December 26, 2026
-Code: the commit that adds this file. engine.js is unchanged since 9ec3a3f.
-Browser: Chrome/159.0.8154.113, headless, served over 127.0.0.1. Fictional inputs only.
+Tally release run, production, December 26, 2026
+Site: https://ryandavid0909-sketch.github.io/Tally/ serving commit b4b4261 (app files byte-identical to the repository). engine.js is unchanged since 9ec3a3f.
+Browser checks: fresh headless Chrome profiles (Chrome/159), against the live site. Command-line checks: a fresh clone of the public repository. Fictional inputs only.
 
-== Browser checks (nine suites, real page) ==
+== Browser checks (nine suites, live site) ==
 flows: RESULT 46 passed, 0 failed
 edge: RESULT 5 passed, 0 failed
 final: RESULT 33 passed, 0 failed
@@ -10,9 +10,9 @@ release: RESULT 51 passed, 0 failed
 home: RESULT 32 passed, 0 failed
 viewport: RESULT 39 passed, 0 failed
 tally: RESULT 69 passed, 0 failed
-commission: RESULT 23 passed, 0 failed
-evidence: RESULT 48 passed, 0 failed
-total: 346 passed, 0 failed
+commission: RESULT 24 passed, 0 failed
+evidence: RESULT 50 passed, 0 failed
+total: 349 passed, 0 failed (the public test page also reported: 349 of 349 passed. 9 of 9 suites completed.)
 
 == Hourly engine regressions (JavaScriptCore) ==
 regress_v3: regress_v3: 35 passed, 0 failed
@@ -21,7 +21,7 @@ checks_perday: Per-day controls with correct positive amount: 50/50
 adversarial_schedule: OK (no reassurance): notShown | No underpayment shown yet. The remaining difference (up to $16.48) is between your sched
 
 == Commission logic ==
-57 passed, 0 failed
+58 passed, 0 failed
 
 == Generated combinations (machine-generated, not user tests) ==
 66024 generated combinations, every property held
@@ -37,7 +37,7 @@ caught  ignores listed sales that do not add up to the line -> 1 equality is tru
 caught  asks about the wrong amount -> 6 totals are consistent: 652 failing
 mutation run: every mutant caught
 
-== Manual browser interactions (scripted keyboard, history, motion) ==
+== Scripted browser interactions on the live site (keyboard, history, motion) ==
 16 passed, 0 failed
 PASS every focused control on the landing shows a focus ring
 PASS the three marks are reachable by Tab
@@ -56,13 +56,13 @@ PASS the status region holds one announcement, not a pile-up
 PASS the wordmark returns home with an empty status region and one h1
 PASS no exceptions or console errors through all of the above
 
-== Layout ==
+== Layout (live site) ==
 collision sweep, 10 widths, both landing workers, #a, #b, #a/compare/all: TOTAL 0
-1280x720 landing: last half-hour strip ends at 667px (viewport 720)
-commission pages: the phone result bar overlays scrolling content by design; keyboard Tab through 69 stops at 320x568, 375x667 and 200% zoom found no focused control hidden or covered
+1280x720 landing: the last half-hour strip ends at 684px (viewport 720)
+commission pages: Tab through 69 stops at 320x568, 375x667 and 200% zoom found no focused control hidden or covered by the phone result bar
 
-== Privacy and safety ==
-markup typed into fields ran: 0; storage after use: 0; numbers in the URL: none; refresh clears every field; network: engine.js and commission.js only, same origin; works from file://
+== Privacy and safety (live site and a downloaded copy opened from file://) ==
+markup typed into fields ran: 0; storage after use: 0; numbers in the URL: none; refresh clears every field; network after load: none beyond same-origin engine.js and commission.js; works offline from file://
 
 == Historical benchmark replay (unchanged engine) ==
 TOTAL {"n": 7220, "correct": 6384, "falseAccusations": 0, "falseReassurance": 0, "wrongCause": 400, "wrongAmount": 0, "determinations": 4926, "safeUnresolved": 544, "partial": 92, "abstainOK": 1750, "abstainNeeded": 1950}

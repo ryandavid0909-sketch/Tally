@@ -17,9 +17,9 @@ The records are fictional. These checks measure how Tally responds to specific i
 | Manual browser interactions | Keyboard, reduced motion, history, refresh and deep links, scripted by hand in a real browser | 16 |
 | Human feedback | A few hourly workers looked at it informally. No study was run | none measured |
 
-## Release evidence · freeze candidate
+## Release evidence · production
 
-The final run on the freeze candidate is in [results/release.txt](results/release.txt). The engine (`engine.js`) is unchanged since [9ec3a3f](https://github.com/ryandavid0909-sketch/Tally/commit/9ec3a3f), so the engine replay below still applies. The transcripts in `results/browser.txt`, `results/interactions.txt` and `results/layout.txt` are the **historical** run on 9ec3a3f, before the commission check, and are kept as they were. GitHub Pages builds deploy the site. They do not run these checks automatically.
+The final run against the live site and a fresh clone of this repository is in [results/release.txt](results/release.txt). The engine (`engine.js`) is unchanged since [9ec3a3f](https://github.com/ryandavid0909-sketch/Tally/commit/9ec3a3f), so the engine replay below still applies. The transcripts in `results/browser.txt`, `results/interactions.txt` and `results/layout.txt` are the **historical** run on 9ec3a3f, before the commission check, and are kept as they were. GitHub Pages builds deploy the site. They do not run these checks automatically.
 
 | What ran | Observed result | Evidence |
 |---|---:|---|

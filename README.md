@@ -1,122 +1,124 @@
-# Tally — Check your hourly paycheck
+# Tally: check your hourly paycheck
 
-A paycheck checker for hourly workers. It compares the hours you recorded with one pay stub, day by day, and works out which missing minutes are worth asking payroll about, which ones your own evidence explains, and which ones are still unknown. Then it drafts a short, dated question you can edit and send yourself.
+Tally is a free paycheck checker for hourly workers. It compares the hours you recorded with one pay stub, day by day. Then it sorts the missing time three ways: what's worth asking payroll about, what your own records already explain, and what's still unknown. It drafts a short, dated question for you to edit and send yourself. It runs entirely in your browser.
 
-[Open Tally](https://ryandavid0909-sketch.github.io/Tally/) · [Run the browser checks](https://ryandavid0909-sketch.github.io/Tally/tests/) · [See all test results and limitations](tests/README.md)
+**[Open Tally](https://ryandavid0909-sketch.github.io/Tally/)** · [Hourly example](https://ryandavid0909-sketch.github.io/Tally/#a) · [Commission example](https://ryandavid0909-sketch.github.io/Tally/#commission) · [How it works and its limits](https://ryandavid0909-sketch.github.io/Tally/methods.html) · [Run the tests in your browser](https://ryandavid0909-sketch.github.io/Tally/tests/)
 
-It runs entirely in your browser. There's no account, nothing is uploaded, and refreshing the page clears everything.
+![The Tally landing page. Two fictional workers expected $346.08 and were paid $321.36. For Worker A, three lit half hours are break deductions the shift notes say were worked: $24.72 worth asking payroll about.](screenshots/home-1280.png)
 
-Tally was first published as Missing Minutes.
+## Who it helps, and why a calculator isn't enough
 
-![Example A after comparing the daily timecard: three 30-minute break deductions, and before you answer, each choice for Monday shows what it would change.](screenshots/ex-a-compare-1280.png)
+Tally is for people paid by the hour: front desks, lifeguards, retail, food service. Some of them also earn small commissions on sales. A short paycheck is easy to spot. Knowing whether to question it is harder.
 
-## The $24.72 problem
+A calculator subtracts. Two workers who expected $346.08 and received $321.36 get the same answer from a calculator: $24.72 short. Their evidence can say different things.
 
-Two fictional workers are paid $16.48 an hour. Both expected $346.08 for the week. Both stubs say $321.36. Same 90 minutes, same $24.72.
+- **Worker A** kept shift notes. The employer's timecard deducted three 30-minute breaks, and the notes say the worker was short-staffed and didn't take them. That's worth a question.
+- **Worker B** copied the posted schedule. The clock screenshots show B left 30 minutes early on the same three days. The gap is explained, and there's nothing to ask.
 
-- **Example A** kept shift notes. When you compare the employer's daily timecard, the 90 minutes turn out to be three 30-minute break deductions, and the notes say the worker was short-staffed and didn't take those breaks. That's worth asking payroll about.
-- **Example B** wrote down the posted schedule. The same comparison shows the same three short days, but the worker's clock screenshots show they left 30 minutes early each time. The clock records account for the full gap.
+The paychecks are the same, but the evidence is different, so the answers are different. Tally asks for the record that tells the two apart, and it only names an amount your evidence supports.
 
-Subtracting gives both workers the same answer. Tally gets them to different ones, and it shows the reason for each. The landing page draws the week as 42 half hours. Three of them aren't on the stub. For Worker A they sit inside the shift, where the timecard deducted a break. Switch to Worker B and they move to the end of the shift, where the clock shows an early departure. Each one opens the record behind it and the date it adds to the draft message. Every figure on the page comes from the same engine.
+![Worker B on the same landing page: the same three half hours move to the end of each shift, where the clock shows an early exit. $0.00 to question.](screenshots/home-b-1280.png)
 
-- Example A: https://ryandavid0909-sketch.github.io/Tally/#a
-- Example B: https://ryandavid0909-sketch.github.io/Tally/#b
-- Your own paycheck: https://ryandavid0909-sketch.github.io/Tally/#me
+## Try it
 
-## Screens
+1. **Hourly comparison.** Open [Worker A](https://ryandavid0909-sketch.github.io/Tally/#a) and choose **Compare timecard**. Answer only Monday ("I worked through it"). Tally now shows $8.24 supported and $16.48 still unresolved. The draft asks about Monday and asks for the break records for Wednesday and Friday. Every answer previews its result before you choose it.
+2. **Commission comparison.** Open the [commission example](https://ryandavid0909-sketch.github.io/Tally/#commission), or use the "Earn commissions?" link on the landing page, and choose **Total matches, sales don't**. The worker expected $20.00 and received $20.00. Payroll's complete list includes a membership the worker expected on a later check and leaves out a paddle sale due on this one. The total matches, but the sales don't, so Tally drafts a question instead of an all-clear.
+3. **Your own paycheck.** Open [Check my paycheck](https://ryandavid0909-sketch.github.io/Tally/#me). Enter the stub, then the shifts you worked. Nothing you type leaves the page.
 
 | | |
 |---|---|
-| ![The landing page: both fictional workers expected $346.08 and were paid $321.36. For Worker A, three lit half hours are deducted breaks the notes say were worked: $24.72 worth asking payroll about.](screenshots/home-1280.png) | ![Example A after all three days: $24.72 worth asking payroll about, with the dates it rests on.](screenshots/ex-a-all-1280.png) |
-| ![Example B: the clock screenshots show the 90 minutes were scheduled, not worked, so there is nothing to ask payroll for.](screenshots/ex-b-all-1280.png) | ![Your own paycheck on a phone: the running summary of what you've entered, 1 h 30 min short of the stub.](screenshots/me-entry-390.png) ![The draft message to payroll on a phone: it asks about Monday and says you're not sure about Friday.](screenshots/me-message-390.png) |
+| ![Worker A after confirming only Monday: Monday's $8.24 is supported, Wednesday and Friday are not settled, and each remaining answer shows its result before you choose.](screenshots/ex-a-partial-1280.png) | ![The commission example: the $20.00 line matches the listed total, but the complete list includes a membership expected later and leaves out a paddle sale expected now.](screenshots/commission-1280.png) |
+| <img src="screenshots/message.png" width="360" alt="The draft message for Worker A: it asks about Monday's deduction and asks for the break records for Wednesday and Friday."> | <img src="screenshots/me-entry-390.png" width="300" alt="Your own paycheck on a phone: a fictional week entered, with a running summary 1 h 30 min short of the stub."> |
 
-## How the investigation works
+## How the reconciliation works
 
 1. **Compare totals.** Your recorded time is priced at your stub's rate, with federal weekly overtime counted per workweek, in whole cents and whole minutes.
-2. **List what could explain the gap.** An automatic break deduction, a missed punch, rounding, a raise applied late, overtime averaged across two weeks, a shift split across pay periods, or times copied from a schedule rather than a clock.
-3. **Ask for the record that narrows it down.** Usually that's the employer's daily timecard, because employers keep hours by day. After that, it asks one question per short day.
+2. **List what could explain the gap.** The candidates are an automatic break deduction, a missed punch, rounding, a raise applied late, overtime averaged across two weeks, a shift split across pay periods, or times copied from a schedule instead of a clock.
+3. **Ask for the record that narrows it down.** Usually that's the employer's daily timecard, because employers keep hours by day. After that, Tally asks one question per short day.
 4. **Keep a ledger per shift.** Each short day is split into a break part and a time part, and every part is marked one of three ways:
-   - **Supported**: your evidence gives a reason to ask payroll (for example, "the timecard deducted a break I worked through").
-   - **Explained**: your own evidence accounts for it (you took the break, or you left early).
-   - **Open**: nobody can tell yet. The app says what record would settle it.
+   - **Supported**: your evidence gives a reason to ask payroll. For example, "the timecard deducted a break I worked through".
+   - **Explained**: your own evidence accounts for it, because you took the break or left early.
+   - **Open**: nobody can tell yet. Tally says which record would settle it.
 
-Proof is treated as a bound unless it's exact. A clock punch sets a time. A text sent at 9:05 PM saying "just got off" only shows you had left by 9:05. When a result rests on your own account, such as "I worked through that break", the app says so, because payroll may have no record that confirms it.
+Proof is treated as a bound unless it's exact. A clock punch sets a time. A text sent at 9:05 PM saying "just got off" only shows you had left by 9:05. When a result rests on your own account, such as "I worked through that break", Tally says so, because payroll may have no record that confirms it.
 
-### What would change this?
+**When the honest answer is "find out first":**
+- **Unknown workweek start.** Overtime depends on which day the workweek starts. If you don't know, the engine tries all seven start days. Only the amount that holds under every one of them counts as supported, and the draft asks payroll when the workweek starts.
+- **No daily timecard.** The gap is shown as a difference in the records, not as an amount to ask for, and the draft asks for the timecard.
+- **Daylight saving.** An overnight shift across the clock change is flagged.
 
-When a break question is open, each possible answer shows its result before you pick it. In the personal example (Dec 13–19, $18.60/hour, Friday uncertain):
+**Commission.** The commission check compares one commission line with the payouts you expect under your own plan. It is separate from the hourly engine and works in whole cents.
+- It never nets commission against hourly pay, and it keeps a blank line distinct from $0.
+- When payroll lists sales, it checks them one by one as well as the total. It names a sale as missing only when payroll has confirmed the list is complete and the listed sales add up to the line.
+- A sale whose payout date you don't know is never treated as due now, due later or paid early.
+- When overtime might apply, it asks payroll whether it does, because commission can change the overtime rate (29 CFR 778.117–778.120).
+- It does not decide what your plan entitles you to.
 
-| If you answer | Result |
+## Testing: how to reproduce it
+
+Everything below runs on fictional records. Nothing needs to be installed except a browser, Python 3 and, for the command-line checks, the JavaScriptCore shell that ships with macOS (or any `jsc` with `load`, `read` and `print`).
+
+**In your browser:** open the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/), select the **Run** button and keep the tab active. Nine suites drive the real page through its own buttons and fields, and they read what a worker would see: the headline, the numbers, the draft message and the screen-reader status.
+
+**From the repository root:**
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1    # then open http://127.0.0.1:8000/tests/
+python3 tests/run_engine.py                     # engine regressions and the seeded benchmark replay
+jsc tests/commission_checks.js -- commission.js # commission logic
+jsc tests/commission_combos.js -- commission.js # generated commission combinations
+python3 tests/commission_mutation.py            # proves the generated checks catch known defects
+```
+
+| Kind of evidence | Final result |
 |---|---|
-| I worked through it | Ask about $18.60 (Mon, Fri) |
-| I took the break | Ask about $9.30 (Mon) |
-| Not sure | Ask about $9.30 (Mon); up to $9.30 still open |
+| Browser checks, nine suites | 349/349 |
+| Hourly engine regressions | 98/98 |
+| Commission logic regressions | 58/58 |
+| Generated commission combinations (machine-generated, not user tests) | 66,024, every property held |
+| Mutation run: seven known defects put back into a copy of `commission.js` | 7/7 caught |
+| Scripted keyboard, reduced-motion and history checks | 16/16 |
+| Seeded synthetic benchmark, 7,220 cases, two scoring keys | 6,384 and 6,765 full matches; 0 false accusations and 0 false reassurance |
+| Later synthetic cases, written after fixes | 625 of 1,000 full matches, 284 partial, 91 unresolved |
 
-The previews are not estimates. Each one runs the same engine on a copy of your answers, so it matches what you get when you choose. Nothing changes until you do.
+The last full run is in [tests/results/release.txt](tests/results/release.txt), and [tests/README.md](tests/README.md) explains each suite, the scoring keys and the known misses.
 
-### When the honest answer is "find out first"
+**What these results establish:** on the inputs tested, the page shows the same numbers the engine computes, and every stated equality is numerically true. Tally doesn't call an amount supported without evidence, doesn't give an all-clear over conflicting records, and doesn't treat unknown commission timing as known. The checks also fail when known defects are put back.
 
-- **Unknown workweek start.** Overtime depends on which day the workweek starts. If you don't know, the engine runs all seven start days. If they disagree, only the amount that holds under every start day counts as supported. Anything more is shown as an estimate for a named start day, and the draft asks payroll when the workweek starts.
-- **No daily timecard.** The gap between your notes and the stub is shown as a difference in the records, not as an amount you can ask for, and the draft asks for the timecard.
-- **Daylight saving.** An overnight shift across the clock change is flagged, because clock times can be an hour off.
+**What they cannot establish:** how accurate Tally is on real payroll records, whether it helps workers make better decisions, or how much money anyone recovers. Every case is fictional, and most were written during development by the same project, with AI assistance. A few hourly workers have looked at Tally informally; that is not a study, and no worker outcome has been measured.
+
+## Privacy architecture
+
+Paycheck details are sensitive, so everything runs in the page.
+- There's no server, account, cookies, analytics or storage. Refreshing clears everything.
+- After the page loads, it makes no network requests. The fonts are embedded, and the only scripts are `engine.js` and `commission.js`, from the same origin.
+- Your numbers never appear in the URL.
+- The payroll message is a draft that you copy and send yourself. Tally never asks for your name, your employer's name or any documents.
+- It also works offline: download the repository and open `index.html`.
 
 ## Architecture
 
-- `engine.js`: a deterministic investigation engine in plain JavaScript (exported as `window.ShiftProof`, the project's working name). No randomness, no network, no AI. Same input, same output.
-- `index.html`: the whole interface (landing page, both examples and the personal check), in one file with inline CSS. The Geist and Geist Mono typefaces are embedded in the file, so the page makes no external requests.
-- `methods.html`: how it decides, what it does not do, and how it was tested.
-- `SOURCES.md`: the federal rules the engine relies on, with links (29 CFR 778.104, 785.19, 785.48; DOL Fact Sheet #21).
+- `engine.js`: a deterministic investigation engine in plain JavaScript, exported as `window.ShiftProof`, the project's working name. It uses no randomness, no network and no AI, so the same input always gives the same output.
+- `commission.js`: the separate commission-line check (`window.TallyCommission`). The page, the sticky summary, the screen-reader status and the print view all read their sentences from one function, so they can't disagree.
+- `index.html`: the whole interface in one file with inline CSS and embedded Geist and Geist Mono (SIL Open Font License; see `fonts/`).
+- `methods.html`: how Tally decides, what it does not do, and how it was tested.
+- `SOURCES.md`: the federal rules the engine relies on, with links.
 
 There is no build step and no dependencies.
 
-## Privacy
-
-Paycheck details are sensitive. That's why everything runs in the page:
-- no server, account, cookies, analytics or storage
-- no network requests after the page loads
-- the URL never contains your numbers
-
-The payroll message is a draft that you copy and send yourself. The app never asks for your name, your employer's name or any documents.
-
-## Testing
-
-[Run all nine browser suites](https://ryandavid0909-sketch.github.io/Tally/tests/) or [inspect the scripts, results and known misses](tests/README.md).
-
-- **Browser checks, 349 in nine suites.** These run in the real page and read what a worker sees.
-  - 275 original checks cover the examples, personal entry, draft messages and responsive layouts.
-  - 24 cover the commission check.
-  - 50 cover evidence consistency: malformed money, matching totals with different sales, unknown payout timing, stale ticks, blank vs 0 breaks, and the no-records shortcut.
-- **Commission logic checks, 58.** These run outside the browser, separately from the engine.
-- **Generated combinations, 66,024.** Machine-generated inputs ([commission_combos.js](tests/commission_combos.js)): one to three sales, every timing, listed or not, complete or not, blank, $0, lower, matching and higher lines, earlier periods and overtime. They are checked against properties computed from the inputs, such as "every stated equality is true" and "unknown timing is never called early". [A mutation run](tests/commission_mutation.py) confirms that each property fails when a known defect is put back. These are not user tests.
-- **Interaction checks, 16.** Keyboard navigation, reduced motion and browser history, run by hand-written scripts in a real browser.
-- **Engine checks, 98.** These passed. The [engine replay](tests/run_engine.py) also runs schedule variants, two scoring rules on the same 7,220 synthetic cases, 1,000 later cases.
-- On the same 7,220 inputs, agreement with the two internal keys was 88.4% and 93.7%. The rules differ on how much evidence is enough. The [full run](tests/results/engine.txt) includes partial and unresolved cases.
-
-These are development tests with fictional records. We have not measured how often Tally helps workers make a better decision on real paychecks.
-
-## Typeface
-
-The page uses Geist and Geist Mono (latin subset), embedded in `index.html` and `methods.html` so the app needs no network. They are licensed under the SIL Open Font License 1.1; see `fonts/Geist-OFL.txt`. Earlier versions used Schibsted Grotesk, also under the OFL (`fonts/SchibstedGrotesk-OFL.txt`).
-
-## Optional commission check
-
-Some hourly jobs pay a small commission on sales. [The commission check](https://ryandavid0909-sketch.github.io/Tally/#commission) compares one commission line with the payouts you expect under your own plan, and says what to ask for. It is separate from the hourly engine and works in whole cents. It never adds or nets commission against hourly pay. It keeps a blank line distinct from $0. When payroll lists sales, it checks the sales one by one as well as the total. It names a sale as missing only when payroll has confirmed the list is complete and the listed sales add up to the line. A sale whose payout date you don't know is never treated as due now, due later or paid early. Amounts are accepted only in one documented format (see [tests/README.md](tests/README.md#money-input-format)). When overtime is involved, it leaves the whole-paycheck answer open, because commission can change the overtime rate (29 CFR 778.117–778.120). It does not decide what your plan entitles you to.
-
 ## Limitations
 
-- The main check covers hourly gross pay only. It doesn't handle taxes, tips, salary or piece rate. Commission is limited to the optional one-line check above, which doesn't check overtime or the whole paycheck.
-- Federal weekly overtime only. State daily-overtime, meal-break and rounding rules are not modeled.
+- The main check covers hourly gross pay only. It doesn't handle taxes, tips, salary or piece rate. Commission is limited to the one-line check above, which doesn't check overtime or the whole paycheck.
+- Only federal weekly overtime is modeled. State daily-overtime, meal-break and rounding rules are not.
 - It never decides whether a law was broken. "Supported" means there's a reason to ask, not an amount legally owed.
 - Daylight-saving shifts are flagged, not adjusted.
-- No usability study with real workers has been run yet. A few hourly workers looked at it informally; that is not a study.
-
-## Run it locally
-
-Download or clone the repository and open `index.html`. It works straight from the file, offline.
+- The responsive checks emulate screen sizes. No physical-device or screen-reader study has been run.
 
 ## Credits and AI assistance
 
-Built by Ryan for the Global FinTech Innovation Challenge 2026. I used Claude Code (Anthropic) for a large share of the design, implementation, tests and documentation. I used ChatGPT and Codex (OpenAI) for research, test design, debugging, interface review and independent audits. One of those audits found an overtime result that contradicted itself on screen, and it's fixed. The app itself calls no AI model at runtime. The examples are fictional.
+Built by Ryan David for the Global FinTech Innovation Challenge 2026. I chose the problem and made the final decisions about what Tally should and shouldn't claim. I used Claude Code (Anthropic) for a large share of the design, implementation, tests and documentation. I used ChatGPT and Codex (OpenAI) for research, test design, debugging, interface review and independent audits. Those audits found real defects that are now fixed and covered by tests, including an overtime result that contradicted itself and a commission total that hid the wrong sales. The app itself calls no AI model at runtime. All examples are fictional.
+
+Tally was first published as Missing Minutes.
 
 ## License
 
