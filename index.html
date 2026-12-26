@@ -1059,7 +1059,7 @@ function renderMain(focusId) {
     main.innerHTML = entryHTML(); if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus(); lastR = null; return null; }
   var r = run(); r.ww = wwSensitivity(r); lastR = r;
   if (r.invalid || r.unsupported) {
-    main.innerHTML = '<div class="stage"><div>' + alertsHTML(r) + '<section class="card result"><h2 id="rh" tabindex="-1">' + esc(headingFor(r)) + '</h2><p>' + esc(r.conclusion.text) + '</p>' + (r.errors || []).map(function (e) { return '<p class="err">' + esc(e.msg) + '</p>'; }).join('') + '<div class="actions"><button class="btn primary" data-act="edit">Edit entries</button></div></section></div></div>';
+    main.innerHTML = '<div class="stage"><div>' + alertsHTML(r) + '<section class="card result"><h2 id="rh" tabindex="-1">' + esc(headingFor(r)) + '</h2><p>' + esc(String(r.conclusion.text).replace(/Missing Minutes/g, 'Tally')) + '</p>' + (inputOf().payType === 'piece' ? '<p>If you\u2019re paid hourly plus some sales commission, enter only the hourly line here, and <a href="#commission/me">check the commission line separately</a>.</p>' : '') + (r.errors || []).map(function (e) { return '<p class="err">' + esc(e.msg) + '</p>'; }).join('') + '<div class="actions"><button class="btn primary" data-act="edit">Edit entries</button></div></section></div></div>';
     return r;
   }
   var o = r.observed, ex = mode === 'me' ? null : EX[mode], started = sess().order.length > 0;

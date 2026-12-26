@@ -78,7 +78,7 @@ var steps = [
   function () { hash('#a'); hash('#me'); ok($$('.shift').length === 2 || /Where did/.test(txt('h1')), 'personal data survives visiting the example');
     var bad = $$('button,a,input,select,textarea').filter(function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && (r.right > W.innerWidth + 1); });
     ok(bad.length === 0, 'no control overflows the 390px viewport', bad.map(function (e) { return e.textContent || e.id; }).join(','));
-    var res = W.performance.getEntriesByType('resource').map(function (e) { return e.name; }).filter(function (n) { return !/^file:|^data:/.test(n) && n !== new URL('engine.js',W.location.href).href; });
+    var res = W.performance.getEntriesByType('resource').map(function (e) { return e.name; }).filter(function (n) { return !/^file:|^data:/.test(n) && n !== new URL('engine.js',W.location.href).href && n !== new URL('commission.js',W.location.href).href; });   // final pass: commission.js is the second local script; the allowlist stays exact-URL, same origin
     ok(res.length === 0, 'no resources beyond local engine and embedded assets', res.join(','));
     ok(errors.length === 0, 'no script errors', errors.join(' | ')); }
 ];
