@@ -511,6 +511,12 @@ html:has(.go.ready){scroll-padding-bottom:110px}
 .deposit{margin-top:8px}.deposit .depmsg{margin:8px 0;padding:10px 12px;border:1px solid var(--hair);border-radius:10px;background:var(--surface);font-size:14.5px;line-height:1.5}
 .basis .math{display:block;font-family:var(--mono);font-size:13px;color:var(--ink-2);margin-top:2px}
 .mv{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.mv .btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+.cform .cseg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cform .cseg .btn{min-height:44px}.cform .cseg .btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.csale{padding:12px 0;border-bottom:1px solid var(--hair)}.cval{margin:4px 0 0;font-size:16px}.cchk{display:flex;gap:8px;align-items:center;margin:8px 0;min-height:44px}
+.cnums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:14px 0;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--paper)}.cnums div{padding:10px 14px}.cnums div+div{border-left:1px solid var(--hair)}.cnums small{display:block;font-size:12.5px;color:var(--ink-3)}.cnums b{display:block;font-family:var(--mono);font-weight:500;font-size:17px;margin-top:2px}
+@media (max-width:520px){.cnums{grid-template-columns:repeat(2,minmax(0,1fr))}.cnums div:nth-child(3){border-left:0}.cnums div:nth-child(n+3){border-top:1px solid var(--hair)}}
+@media (min-width:1000px){.form.cform{max-width:1200px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);column-gap:56px;align-items:start}.cform>*{grid-column:1}.cform>#c-out{grid-column:2;grid-row:1 / span 5;position:sticky;top:88px}}
 </style>
 </head>
 <body>
@@ -527,6 +533,7 @@ html:has(.go.ready){scroll-padding-bottom:110px}
   <a href="methods.html">How it works and its limits</a>
 </footer>
 <script src="engine.js"></script>
+<script src="commission.js"></script>
 <script>
 (function () {
 'use strict';
@@ -921,6 +928,7 @@ function entryHTML() {
     '<div><label for="f-gross">Gross pay on stub <small>before taxes and deductions</small></label><input type="text" inputmode="decimal" id="f-gross" data-f="stub.gross" placeholder="e.g. 321.36" value="' + esc(st.gross) + '"' + inv('stub.gross') + '></div>' +
     '<div><label for="f-ot">Overtime hours <small>if any</small></label><input type="text" inputmode="decimal" id="f-ot" data-f="stub.otHours" placeholder="0" value="' + esc(st.otHours) + '"' + inv('stub.otHours') + '></div>' +
     '</div><p class="hint">Hours can be decimals (19.5) or hours and minutes (19:30).</p>' +
+    '<details class="deposit"><summary>This check includes sales commissions</summary><p class="fine">Enter only the hourly pay line in Gross pay above, so a commission isn\u2019t mistaken for extra hours. Check the commission line separately: <a href="#commission/me">Check my commission line</a>. If your stub shows only one combined total, that page says what to ask for.</p></details>' +
     '<details class="deposit"><summary>I only have my deposit</summary><p class="fine">A deposit is take-home pay, after taxes and deductions, so it can\u2019t show whether your hours were paid. Ask for the pay stub (also called an earnings statement) first. You can copy this:</p><p class="depmsg" id="depmsg">Hi, could you send me the pay stub (earnings statement) for my most recent paycheck? I\u2019d like to check my hours and gross pay. Thank you.</p><div class="actions"><button type="button" class="btn small" data-act="copy-dep">Copy request</button></div><p class="fine" id="dep-copied" role="status" aria-live="polite"></p></details>' +
     '<details class="more"' + (st.net || inp.workweekStart !== '' || ef['stub.net'] ? ' open' : '') + '><summary>Take-home pay and workweek start <small>optional</small></summary><div class="grid2" style="margin-top:8px">' +
     '<div><label for="f-net">Take-home <small>optional</small></label><input type="text" inputmode="decimal" id="f-net" data-f="stub.net" value="' + esc(st.net) + '"' + inv('stub.net') + '></div>' +
@@ -1364,8 +1372,93 @@ window.addEventListener('beforeunload', function (e) { if (S.me.input.shifts.len
 // ---------- routes: deep links replay the same actions a visitor would click ----------
 var replayBackup = null, routed = false;
 function focusPage() { if (!routed) { routed = true; return; } var h = document.querySelector('main h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
+// ---------- commission check (separate from the hourly engine; see commission.js) ----------
+var CX = { ex: null, me: null, cur: 'ex', draft: {} };
+function cExample() { return { separate: true, hourlyLine: '360.00', commissionLine: '20.00', gross: '380.00', period: 'Jan 10\u201316, 2027', itemized: 'no', complete: false, overtime: false,
+  sales: [{ id: 1, label: 'Paddle, Jan 12', amount: '10.00', timing: 'now', listed: false }, { id: 2, label: 'Paddle, Jan 14', amount: '10.00', timing: 'now', listed: false }, { id: 3, label: 'Membership, Jan 15', amount: '10.00', timing: 'unknown', listed: false }] }; }
+function cBlank() { return { separate: true, hourlyLine: '', commissionLine: '', gross: '', period: '', itemized: 'no', complete: false, overtime: false, sales: [{ id: 1, label: '', amount: '', timing: 'unknown', listed: false }] }; }
+function cState() { var k = CX.cur; if (!CX[k]) CX[k] = k === 'ex' ? cExample() : cBlank(); return CX[k]; }
+var CHEAD = { agrees: 'The commission line agrees with what\u2019s due now', timing: 'Ask when the rest pays out', extra: 'The line is more than you expected now', blank: 'No commission line on this stub', unseparated: 'Hourly pay and commission aren\u2019t separated', mismatch: 'The lines don\u2019t add up to gross pay', invalid: 'Check the amounts' };
+function cResultHTML(st) {
+  var r = TallyCommission.check(st), C = TallyCommission.money, head = r.state === 'ask' ? (r.named.length ? 'Ask about the ' + r.named.join(', ') + ' commission \u00b7 ' + C(r.askCents) : 'Worth asking about \u00b7 ' + C(r.askCents)) : CHEAD[r.state];
+  var why = '';
+  if (r.state === 'agrees') why = 'The ' + C(r.paidCents) + ' line equals the ' + C(r.nowCents) + ' you expect on this check' + (r.laterCents ? '; ' + C(r.laterCents) + ' (' + r.laterLabels.join(', ') + ') is due later' : '') + '. ' + (st.itemized === 'yes' ? '' : 'Without a list of sales, that shows the total agrees, not which sales it paid.');
+  else if (r.state === 'ask') why = 'You expect ' + C(r.nowCents) + ' on this check and the line shows ' + C(r.paidCents) + '. ' + (r.named.length ? 'The complete breakdown lists every other sale, so the missing one is ' + r.named.join(', ') + '.' : 'With one total and no list of sales, there\u2019s no basis to say which sale is missing. Ask for the breakdown.');
+  else if (r.state === 'timing') why = 'You don\u2019t know yet when ' + r.unknownLabels.join(', ') + ' pays out, so Tally doesn\u2019t treat it as missing. ' + (r.extraCents ? 'The line is ' + C(r.extraCents) + ' more than the sales you know are due, but without a breakdown that can\u2019t be matched to a sale.' : 'What you know is due now (' + C(r.nowCents) + ') matches the line.');
+  else if (r.state === 'extra') why = 'The line is ' + C(r.extraCents) + ' more than you expected now. It may include a sale from an earlier period. It never offsets a gap in your hourly pay.';
+  else if (r.state === 'blank') why = 'A blank line isn\u2019t the same as $0.00. The commission may have been left off, paid separately or not be due yet.';
+  else if (r.state === 'unseparated') why = 'With only one total, a commission could hide missing hours, or the reverse. Tally won\u2019t check either until the lines are separate.';
+  else if (r.state === 'mismatch') why = 'Hourly ' + C(r.mismatch.hourly) + ' + commission ' + C(r.mismatch.line) + ' \u2260 gross ' + C(r.mismatch.gross) + '.';
+  var nums = r.state === 'invalid' || r.state === 'unseparated' || r.state === 'mismatch' ? '' : '<div class="cnums"><div><small>Due now, by your plan</small><b>' + C(r.nowCents) + '</b></div><div><small>On this check</small><b>' + (r.paidCents == null ? 'blank' : C(r.paidCents)) + '</b></div><div><small>Due later</small><b>' + C(r.laterCents) + '</b></div><div><small>Timing unknown</small><b>' + C(r.unknownCents) + '</b></div></div>';
+  var errs = r.errors.map(function (e) { return '<p class="err">' + esc(e.msg) + '</p>'; }).join(''), warns = r.warnings.length ? '<div class="notice" role="note">' + r.warnings.map(esc).join('<br>') + '</div>' : '';
+  return { r: r, html: '<section class="card result" aria-labelledby="crh"><p class="eyebrow">What the commission line shows</p><h2 id="crh" tabindex="-1">' + esc(head) + '</h2>' + nums + '<p>' + esc(why) + '</p>' + errs + warns + '<p class="fine">' + esc(r.scope) + '</p></section>' };
+}
+function cDraftHTML(r) {
+  if (!r.requests.length) return '<section class="card" id="cmsg"><h3>Message to payroll</h3><p class="fine">Nothing to ask about this line.' + (r.laterCents ? ' Look for the later payout on a future check.' : '') + '</p></section>';
+  var fresh = 'Hi,\n\n' + r.requests.join('\n') + '\n\nThank you.', d = CX.draft[CX.cur] = CX.draft[CX.cur] || { text: fresh, base: fresh, edited: false, stale: false };
+  if (d.base !== fresh) { if (d.edited) { d.stale = true; d.fresh = fresh; } else { d.text = d.base = fresh; d.stale = false; } }
+  return '<section class="card" id="cmsg"><h3>Message to payroll</h3><p class="fine">Edit it and send it yourself, or just keep the numbers. Tally never sends anything.</p>' +
+    (d.stale ? '<div class="notice" role="alert"><b>Your answers changed after you edited this message.</b><div class="actions" style="margin-top:6px"><button class="btn small primary" data-c-act="fresh">Use the updated message</button><button class="btn small" data-c-act="keep">Keep my edits</button></div></div>' : '') +
+    '<label for="cmsg-t" class="sr">Message to payroll</label><textarea id="cmsg-t">' + esc(d.text) + '</textarea><div class="actions"><button class="btn primary" data-c-act="copy">Copy message</button><button class="btn" data-c-act="print">Print</button></div><p class="fine" id="c-copied" role="status" aria-live="polite"></p></section>';
+}
+function cTiming(s, i) {
+  return '<div class="cseg" role="group" aria-label="When ' + esc(s.label || 'this sale') + ' pays">' + [['now', 'Due on this check'], ['later', 'Due on a later check'], ['unknown', 'I don\u2019t know']].map(function (o) {
+    return '<button type="button" class="btn small' + (s.timing === o[0] ? ' on' : '') + '" aria-pressed="' + (s.timing === o[0]) + '" data-c-act="timing" data-i="' + i + '" data-v="' + o[0] + '" id="ct-' + i + '-' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
+}
+function commissionHTML() {
+  var st = cState(), ex = CX.cur === 'ex', f = function (k, lab, hint) { return '<div><label for="c-' + k + '">' + lab + (hint ? ' <small>' + hint + '</small>' : '') + '</label>' + (ex ? '<p class="cval num" id="c-' + k + '">' + (st[k] === '' ? 'blank' : '$' + esc(st[k])) + '</p>' : '<input type="text" inputmode="decimal" id="c-' + k + '" data-c="' + k + '" value="' + esc(st[k]) + '">') + '</div>'; };
+  var h = '<div class="form cform"><div><p class="kicker">' + (ex ? '<em>Fictional example</em> \u00b7 hourly pay plus commission' : 'Your commission line \u00b7 stays on this device') + '</p><h1>Does this commission belong on this check?</h1><p class="sub">' + (ex ? 'Same paycheck every time: $360 hourly plus a $20 commission line. Change when the membership pays and watch the answer change.' : 'Enter the commission line from your stub and the sales you expect it to cover, under your own plan. Nothing you type leaves this page.') + '</p></div>';
+  h += '<fieldset><legend>1 \u00b7 This check</legend>';
+  if (!ex) h += '<div class="cseg" role="group" aria-label="How the stub shows pay"><button type="button" class="btn small' + (st.separate ? ' on' : '') + '" aria-pressed="' + !!st.separate + '" data-c-act="sep" data-v="1">Separate hourly and commission lines</button><button type="button" class="btn small' + (!st.separate ? ' on' : '') + '" aria-pressed="' + !st.separate + '" data-c-act="sep" data-v="0">One total only</button></div>';
+  h += '<div class="grid2 grid4">' + (st.separate ? f('hourlyLine', 'Hourly pay line') + f('commissionLine', 'Commission line', ex ? '' : 'blank if the stub has none') : '') + f('gross', 'Gross pay', 'before taxes') + '</div>';
+  h += ex ? '<p class="hint">20 hours \u00d7 $18.00 = $360.00 hourly. Two paddles and one membership sold this period, each $10.00 commission under the worker\u2019s plan (all fictional).</p>' : '<label class="cchk"><input type="checkbox" data-c-chk="overtime"' + (st.overtime ? ' checked' : '') + '> This check has overtime, or I don\u2019t know when my workweek starts</label>';
+  h += '</fieldset><fieldset><legend>2 \u00b7 Sales you expect commission for</legend><div class="csales">';
+  st.sales.forEach(function (s, i) {
+    h += '<div class="csale"><div class="grid2">' + (ex ? '<p class="cval"><b>' + esc(s.label) + '</b> \u00b7 $' + esc(s.amount) + '</p>' : '<div><label for="cs-l-' + i + '">Sale <small>date or label, no customer names</small></label><input type="text" id="cs-l-' + i + '" data-cs="label" data-i="' + i + '" value="' + esc(s.label) + '"></div><div><label for="cs-a-' + i + '">Commission you expect</label><input type="text" inputmode="decimal" id="cs-a-' + i + '" data-cs="amount" data-i="' + i + '" value="' + esc(s.amount) + '"></div>') + '</div>' + cTiming(s, i) +
+      (st.itemized === 'yes' ? '<label class="cchk"><input type="checkbox" data-c-listed="' + i + '"' + (s.listed ? ' checked' : '') + '> Listed on payroll\u2019s breakdown</label>' : '') + (ex ? '' : '<button type="button" class="btn quiet small" data-c-act="del" data-i="' + i + '">Remove</button>') + '</div>';
+  });
+  h += '</div>' + (ex ? '' : '<button type="button" class="btn" data-c-act="add">Add a sale</button>') + '</fieldset>';
+  h += '<fieldset><legend>3 \u00b7 Does payroll list which sales the line covers?</legend><div class="cseg" role="group" aria-label="Itemized"><button type="button" class="btn small' + (st.itemized !== 'yes' ? ' on' : '') + '" aria-pressed="' + (st.itemized !== 'yes') + '" data-c-act="item" data-v="no">No, just a total</button><button type="button" class="btn small' + (st.itemized === 'yes' ? ' on' : '') + '" aria-pressed="' + (st.itemized === 'yes') + '" data-c-act="item" data-v="yes">Yes, it lists sales</button></div>' +
+    (st.itemized === 'yes' ? '<label class="cchk"><input type="checkbox" data-c-chk="complete"' + (st.complete ? ' checked' : '') + '> Payroll confirmed the list is every sale on this check</label>' : '') + '</fieldset>';
+  var res = cResultHTML(st);
+  h += '<div id="c-out">' + res.html + (res.r.state === 'invalid' ? '' : cDraftHTML(res.r)) + '</div>';
+  h += '<div class="actions">' + (ex ? '<a class="btn" href="#commission/me">Check my own commission line</a>' : '<a class="btn" href="#commission">See the fictional example</a>') + '<a class="btn quiet" href="#me">Back to the hourly check</a><a class="btn quiet" href="#home">Back to the examples</a></div></div>';
+  return h;
+}
+function renderCommission(focusId) {
+  var main = $('#main'); main.className = ''; renderNav(); document.title = (CX.cur === 'ex' ? 'Fictional commission example' : 'Your commission line') + ' \u00b7 Tally';
+  main.innerHTML = commissionHTML(); var fe = focusId && document.getElementById(focusId); if (fe) fe.focus();
+  var r = TallyCommission.check(cState()), st0 = $('#status'); if (st0) st0.textContent = $('#crh') ? $('#crh').textContent : '';
+}
+function cRefreshOut() { var res = cResultHTML(cState()), o = $('#c-out'); if (o) o.innerHTML = res.html + (res.r.state === 'invalid' ? '' : cDraftHTML(res.r)); var st0 = $('#status'); if (st0 && $('#crh')) st0.textContent = $('#crh').textContent; }
+document.addEventListener('input', function (e) {
+  var t = e.target; if (mode !== 'c') return; var st = cState();
+  if (t.id === 'cmsg-t') { var d = CX.draft[CX.cur]; if (d) { d.text = t.value; d.edited = t.value !== d.base; } return; }
+  if (t.dataset.c) { st[t.dataset.c] = t.value; cRefreshOut(); }
+  else if (t.dataset.cs) { st.sales[+t.dataset.i][t.dataset.cs] = t.value; st.sales[+t.dataset.i].listed = st.sales[+t.dataset.i].listed && t.dataset.cs !== 'amount'; cRefreshOut(); }
+});
+document.addEventListener('change', function (e) {
+  var t = e.target; if (mode !== 'c') return; var st = cState();
+  if (t.dataset.cChk) { st[t.dataset.cChk] = t.checked; renderCommission(); var x = document.querySelector('[data-c-chk="' + t.dataset.cChk + '"]'); if (x) x.focus(); }
+  else if (t.dataset.cListed != null) { st.sales[+t.dataset.cListed].listed = t.checked; renderCommission(); var y = document.querySelector('[data-c-listed="' + t.dataset.cListed + '"]'); if (y) y.focus(); }
+});
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-c-act]'); if (!b || mode !== 'c') return; var st = cState(), a = b.dataset.cAct, d = CX.draft[CX.cur];
+  if (a === 'timing') { st.sales[+b.dataset.i].timing = b.dataset.v; renderCommission(b.id); }
+  else if (a === 'item') { st.itemized = b.dataset.v; if (b.dataset.v !== 'yes') { st.complete = false; st.sales.forEach(function (s) { s.listed = false; }); } renderCommission(); var q = document.querySelector('[data-c-act="item"][data-v="' + b.dataset.v + '"]'); if (q) q.focus(); }
+  else if (a === 'sep') { st.separate = b.dataset.v === '1'; if (!st.separate) { st.hourlyLine = ''; st.commissionLine = ''; } renderCommission(); }
+  else if (a === 'add') { st.sales.push({ id: Date.now(), label: '', amount: '', timing: 'unknown', listed: false }); renderCommission('cs-l-' + (st.sales.length - 1)); }
+  else if (a === 'del') { st.sales.splice(+b.dataset.i, 1); renderCommission(); }
+  else if (a === 'fresh' && d) { d.text = d.base = d.fresh; d.edited = d.stale = false; cRefreshOut(); }
+  else if (a === 'keep' && d) { d.base = d.fresh; d.stale = false; cRefreshOut(); }
+  else if (a === 'copy') { var ta = $('#cmsg-t'), n = $('#c-copied'); if (d && d.stale) { n.textContent = 'Choose a version of the message first.'; return; }
+    var fb = function () { ta.focus(); ta.select(); n.textContent = 'The message is selected: press Ctrl+C or \u2318C.'; };
+    try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(ta.value).then(function () { n.textContent = 'Copied. Paste it into an email or your pay portal.'; }, fb); else fb(); } catch (er) { fb(); } }
+  else if (a === 'print') { var t2 = $('#cmsg-t'), pm = $('#print-msg'); if (pm) pm.parentNode.removeChild(pm); if (t2) { pm = document.createElement('pre'); pm.id = 'print-msg'; pm.textContent = t2.value; t2.parentNode.insertBefore(pm, t2.nextSibling); } window.print(); }
+});
 function route() {
   var raw = (location.hash || '').slice(1), h = raw.split('/'), m = raw === '' || raw === 'home' ? 'home' : h[0] === 'b' ? 'b' : h[0] === 'me' ? 'me' : 'a';
+  if (h[0] === 'commission') { if (replayBackup) { S[replayBackup.key] = replayBackup.session; replayBackup = null; } mode = 'c'; CX.cur = h[1] === 'me' ? 'me' : 'ex'; renderCommission(); window.scrollTo(0, 0); focusPage(); return; }
   if (replayBackup) { S[replayBackup.key] = replayBackup.session; replayBackup = null; }
   mode = m;
   if (m === 'home') { renderMain(); window.scrollTo(0, 0); focusPage(); return; }
