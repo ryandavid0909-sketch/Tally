@@ -15,7 +15,7 @@ Two fictional workers are paid $16.48 an hour. Both expected $346.08 for the wee
 - **Example A** kept shift notes. When you compare the employer's daily timecard, the 90 minutes turn out to be three 30-minute break deductions, and the notes say the worker was short-staffed and didn't take those breaks. That's worth asking payroll about.
 - **Example B** wrote down the posted schedule. The same comparison shows the same three short days, but the worker's clock screenshots show they left 30 minutes early each time. The clock records account for the full gap.
 
-Subtracting gives both workers the same answer. Missing Minutes gets them to different ones, and it shows the reason for each.
+Subtracting gives both workers the same answer. Missing Minutes gets them to different ones, and it shows the reason for each. The landing page lets you switch between the two workers and see both results, calculated by the same engine.
 
 - Example A: https://ryandavid0909-sketch.github.io/missing-minutes/#a
 - Example B: https://ryandavid0909-sketch.github.io/missing-minutes/#b
@@ -54,7 +54,7 @@ The previews are not estimates. Each one runs the same engine on a copy of your 
 ## Architecture
 
 - `engine.js`: a deterministic investigation engine in plain JavaScript (exported as `window.ShiftProof`, the project's working name). No randomness, no network, no AI. Same input, same output.
-- `index.html`: the whole interface, in one file with inline CSS. It uses system fonts and no external requests.
+- `index.html`: the whole interface (landing page, both examples and the personal check), in one file with inline CSS. The Schibsted Grotesk typeface is embedded in the file, so the page makes no external requests.
 - `methods.html`: how it decides, what it does not do, and how it was tested.
 - `SOURCES.md`: the federal rules the engine relies on, with links (29 CFR 778.104, 785.19, 785.48; DOL Fact Sheet #21).
 
