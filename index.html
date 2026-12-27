@@ -238,7 +238,7 @@ label{display:block;font-size:14.5px;font-weight:550;margin-bottom:6px}
 label small{font-weight:450;color:var(--ink-3)}
 input[type=text],input[type=number],input[type=date],input[type=time],select{width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--ui);border-radius:var(--r-sm);background:var(--surface);font-size:17px;font-variant-numeric:tabular-nums;color:var(--ink);transition:border-color var(--t),box-shadow var(--t)}
 input:hover,select:hover{border-color:var(--ink-3)}
-input:focus-visible,select:focus-visible{outline:none;border-color:var(--sig);box-shadow:0 0 0 3px rgba(52,67,217,.25)}
+input:focus-visible,select:focus-visible{outline:none;border-color:var(--sig);box-shadow:0 0 0 3px rgba(52,67,217,.45)}
 input[aria-invalid=true]{border-color:var(--red);background:var(--red-wash);box-shadow:inset 0 0 0 1px var(--red)}
 input[aria-invalid=true]:focus-visible{box-shadow:inset 0 0 0 1px var(--red),0 0 0 3px rgba(52,67,217,.3)}
 .err{color:var(--red);font-size:14.5px;font-weight:550;margin:6px 0 0}
@@ -722,7 +722,7 @@ function headingFor(r) {
     case 'unresolved':
       if (noDaily(r)) return 'Request your daily timecard';
       if (open.length > 1 && open.every(function (d) { return d.lines.some(function (l) { return l.part === 'break' && l.state === 'open' && !l.candidate; }) && d.lines.every(function (l) { return l.part === 'break' || !l.open; }); })) return countText(open.length) + ' deducted breaks to check';
-      return open.length === 1 ? 'Check ' + dayOf(open[0].label) : open.length ? countText(open.length) + ' days still open' : 'Not settled yet';
+      return open.length === 1 ? 'Check ' + dayOf(open[0].label) : open.length ? countText(open.length) + ' days still open' : (c.owedRange && c.owedRange[1] <= 3 ? 'No underpayment shown' : 'Not settled yet');
     case 'outside': return 'Something else is going on';
     case 'invalid': return 'Fix an entry first';
     case 'unsupported': return 'Hourly pay only';
@@ -910,9 +910,9 @@ function explHTML(r) {
     return '<details class="expl"><summary>How this result was calculated</summary><p class="fine">The shift breakdown uses your timecard and answers. Change an answer above to see what depends on it. Payroll can confirm any correction.</p><p class="fine"><a href="methods.html">How Tally decides</a></p></details>';
   }
   var live = ex.filter(function (h) { return h.live; }), out = ex.filter(function (h) { return !h.live; });
-  return '<details class="expl"><summary>What else could explain the gap (' + live.length + ' still possible, ' + out.length + ' ruled out)</summary><ul class="expl-list">' +
+  return '<details class="expl"><summary>Other explanations Tally checked: ' + live.length + ' still fit your records, ' + out.length + (out.length === 1 ? ' doesn\u2019t' : ' don\u2019t') + '</summary><ul class="expl-list">' +
     live.map(function (h) { return '<li>' + esc(h.label) + '</li>'; }).join('') + out.map(function (h) { return '<li class="out">' + esc(h.label) + '</li>'; }).join('') + '</ul>' +
-    '<p class="fine">' + esc((r.uncertainty || []).join(' ')) + '</p><p class="fine"><a href="methods.html">How Tally decides</a></p></details>';
+    '<p class="fine">' + esc((r.uncertainty || []).join(' ').replace(/Missing Minutes/g, 'Tally')) + '</p><p class="fine"><a href="methods.html">How Tally decides</a></p></details>';
 }
 function nextHTML(r) {
   if (!r.conclusion || r.conclusion.type !== 'noGap' || mode !== 'b') return '';
@@ -970,7 +970,7 @@ function entryHTML() {
     '<div><label for="f-ot">Overtime hours <small>if any</small></label><input type="text" inputmode="decimal" id="f-ot" data-f="stub.otHours" placeholder="0" value="' + esc(st.otHours) + '"' + inv('stub.otHours') + '></div>' +
     '</div><p class="hint">Hours can be decimals (19.5) or hours and minutes (19:30).</p>' +
     '<p class="hint comm"><b>This check includes sales commissions?</b> Enter only the hourly pay line in Gross pay, so a commission isn\u2019t mistaken for extra hours, then <a href="#commission/me">check the commission line separately</a>.</p>' +
-    '<details class="deposit"><summary>I only have my deposit</summary><p class="fine">A deposit is take-home pay, after taxes and deductions, so it can\u2019t show whether your hours were paid. Ask for the pay stub (also called an earnings statement) first. You can copy this:</p><p class="depmsg" id="depmsg">Hi, could you send me the pay stub (earnings statement) for my most recent paycheck? I\u2019d like to check my hours and gross pay. Thank you.</p><div class="actions"><button type="button" class="btn small" data-act="copy-dep">Copy request</button></div><p class="fine" id="dep-copied" role="status" aria-live="polite"></p></details>' +
+    '<details class="deposit"><summary>I only have my deposit</summary><p class="fine">A deposit is take-home pay, after taxes and deductions, so it can\u2019t show whether your hours were paid. Ask for the pay stub (also called an earnings statement) first. You can copy this:</p><p class="depmsg" id="depmsg">Hi, could you send me the pay stub (earnings statement) for my most recent paycheck, and my timecard with the hours for each day? I\u2019d like to check my hours and gross pay. Thank you.</p><div class="actions"><button type="button" class="btn small" data-act="copy-dep">Copy request</button></div><p class="fine" id="dep-copied" role="status" aria-live="polite"></p></details>' +
     '<details class="more"' + (st.net || inp.workweekStart !== '' || ef['stub.net'] ? ' open' : '') + '><summary>Take-home pay and workweek start <small>optional</small></summary><div class="grid2" style="margin-top:8px">' +
     '<div><label for="f-net">Take-home <small>optional</small></label><input type="text" inputmode="decimal" id="f-net" data-f="stub.net" value="' + esc(st.net) + '"' + inv('stub.net') + '></div>' +
     '<div><label for="f-ww">Workweek starts</label><select id="f-ww" data-f="workweekStart"><option value=""' + (inp.workweekStart === '' ? ' selected' : '') + '>I don\u2019t know</option>' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(function (n, i) { return '<option value="' + i + '"' + (inp.workweekStart !== '' && +inp.workweekStart === i ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div></div>' +
@@ -1038,7 +1038,7 @@ function sofarHTML(inp, pre) {
   var ok = inp.shifts.length && !(pre.errors || []).length && !pre.invalid && pre.observed, g = '';
   if (ok) {
     var o = pre.observed, d = -o.diffMin, ww = pre.workweek && pre.workweek.matters;
-    if (d >= 1) g = '<p class="gapline"><b>' + esc(durL(d)) + ' short</b>' + (ww ? 'Your shifts add up to more than the stub paid.' : esc(M(Math.abs(o.diffCents))) + ' between your shifts and the stub.') + ' Compare to see which part is worth asking about.</p>';
+    if (d >= 1) g = '<p class="gapline"><b>Stub pays ' + esc(durL(d)) + ' less</b>Your shifts add up to ' + esc(durL(d)) + ' more than the stub pays for' + (ww ? '.' : ' (' + esc(M(Math.abs(o.diffCents))) + ' at your rate).') + ' Compare to see which part is worth asking about.</p>';
     else if (d <= -1) g = '<p class="gapline zero"><b>Paid ' + esc(durL(-d)) + ' more</b>The stub pays for more time than your shifts show.</p>';
     else g = '<p class="gapline zero"><b>Hours match</b>Compare to check the pay and overtime.</p>';
   }

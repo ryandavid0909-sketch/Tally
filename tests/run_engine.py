@@ -20,7 +20,7 @@ def require(condition, label):
 
 def regressions():
     for suite, expected in [('regress_v3', '35 passed, 0 failed'),
-                            ('regress_final', '13 passed, 0 failed'),
+                            ('regress_final', '18 passed, 0 failed'),
                             ('checks_perday', 'positive amount: 50/50'),
                             ('adversarial_schedule', 'OK (no reassurance)'),
                             ('schedule_variants', 'variants flagged short: 0/50')]:

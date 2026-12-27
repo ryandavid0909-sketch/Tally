@@ -31,4 +31,16 @@ var R = SP.investigate(B, { dailyPaid: 'unavailable' }); ok(/Could I see the dai
 var P = { rate: 15.5, workweekStart: 0, period: { start: '2027-09-12', end: '2027-09-18' }, recordSource: 'clock', shifts: [{ date: '2027-09-14', in: '09:00', out: '17:00', breakMin: 0 }, { date: '2027-09-18', in: '22:00', out: '06:00', breakMin: 0 }], stub: { regHours: 10, otHours: 0, gross: 155 } };
 var rp = SP.investigate(P, { dailyPaid: '8,2' }); ok(rp.conclusion.type === 'unresolved' && /next paycheck/.test(rp.message) && !/Could you check/.test(rp.message), 'period-end overnight: unresolved, asks whether the after-midnight hours are on the next paycheck', rp.conclusion.type + ' ' + rp.message);
 P.stub = { regHours: 16, otHours: 0, gross: 248 }; ok(SP.investigate(P, {}).conclusion.type === 'noGap', 'whole overnight shift paid on this stub matches');
+// 6. wording: an overpayment never reads "not owed to $0.00"; ranges are plain; the old product name never reaches a worker
+var O = JSON.parse(JSON.stringify(B)); O.stub = { regHours: 21, otHours: 0, gross: 346.08 }; O.shifts[0].out = '16:00'; O.shifts.forEach(function (s) { s.breakMin = 0; });
+var ro = SP.investigate(O, {}); ok(!/not owed to/.test(ro.conclusion.text) && /none of them leaves you underpaid/.test(ro.conclusion.text), 'paid for more hours than recorded: plain no-underpayment wording', ro.conclusion.text);
+var ru = SP.investigate(B, {}); ok(ru.conclusion.type === 'unresolved' && /between \$0\.00 and \$24\.72/.test(ru.conclusion.text) && !/not owed to/.test(ru.conclusion.text), 'open range reads "between $0.00 and $24.72"', ru.conclusion.text);
+var allText = function (r) { return [r.conclusion.text].concat(r.uncertainty || [], r.notes || [], r.next && r.next.reason ? [r.next.reason] : [], r.message || '').join(' '); };
+var tip = JSON.parse(JSON.stringify(B)); tip.payType = 'tips';
+ok([SP.investigate(B, {}), ro, SP.investigate(B, { dailyPaid: '4.5,5,4.5,5.5', deductions: '30,30,30,0' }), SP.investigate(tip, {}), rn, rp].every(function (r) { return !/Missing Minutes/.test(allText(r)); }), 'no "Missing Minutes" in conclusions, uncertainty, notes or messages');
+// 7. an overtime gap names overtime in the draft; a check that left nothing owed drafts no question
+var OTsh = []; for (var dd = 13; dd <= 19; dd++) OTsh.push({ date: '2026-12-' + dd, in: '08:00', out: '17:00', breakMin: '' });
+var OT = { rate: 20, workweekStart: 0, period: { start: '2026-12-13', end: '2026-12-19' }, recordSource: 'clock', shifts: OTsh, stub: { regHours: 63, otHours: 0, gross: 1260 } };
+var rot = SP.investigate(OT, { dailyPaid: 'unavailable' }); ok(/23\.00 hours over 40/.test(rot.message) && /how overtime was calculated/.test(rot.message) && !/I worked/.test(rot.message), 'overtime gap: the records request asks how overtime was calculated', rot.message);
+ok(!SP.investigate(O, {}).message && !SP.investigate(O, { dailyPaid: 'unavailable' }).message, 'paid for more hours than recorded: no payroll question is drafted');
 print('regress_final: ' + pass + ' passed, ' + fail + ' failed');

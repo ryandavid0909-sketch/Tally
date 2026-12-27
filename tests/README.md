@@ -1,6 +1,6 @@
 # How to verify Tally
 
-[Run the 349 browser checks](https://ryandavid0909-sketch.github.io/Tally/tests/) · [Try the two examples](https://ryandavid0909-sketch.github.io/Tally/) · [Read the engine results](results/engine.txt) · [Final release run](results/release.txt)
+[Run the 354 browser checks](https://ryandavid0909-sketch.github.io/Tally/tests/) · [Try the two examples](https://ryandavid0909-sketch.github.io/Tally/) · [Read the engine results](results/engine.txt) · [Final release run](results/release.txt)
 
 The records are fictional. These checks measure how Tally responds to specific inputs. No worker outcome, payroll correction or money recovered was measured. The project used AI assistance to build the engine, scenarios, tests and scoring rules. The cases were used during development.
 
@@ -8,8 +8,8 @@ The records are fictional. These checks measure how Tally responds to specific i
 
 | Kind | What it is | Count |
 |---|---|---:|
-| Browser checks | Scripts that drive the real page through its own buttons and fields and read what a worker sees | 349 in nine suites |
-| Hourly engine regressions | Fixed inputs with expected engine results, run outside the browser | 98 |
+| Browser checks | Scripts that drive the real page through its own buttons and fields and read what a worker sees | 354 in nine suites |
+| Hourly engine regressions | Fixed inputs with expected engine results, run outside the browser | 103 |
 | Commission logic regressions | Fixed inputs with expected results for `commission.js` | 58 |
 | Generated combinations | Machine-generated commission inputs checked against properties computed from the inputs; not user tests | 66,024 |
 | Mutation run | Seven known defects put back into a copy of `commission.js`; the generated checks must catch each one | 7 of 7 caught |
@@ -19,26 +19,26 @@ The records are fictional. These checks measure how Tally responds to specific i
 
 ## Release evidence · production
 
-The final run against the live site and a fresh clone of this repository is in [results/release.txt](results/release.txt). The engine (`engine.js`) is unchanged since [9ec3a3f](https://github.com/ryandavid0909-sketch/Tally/commit/9ec3a3f), so the engine replay below still applies. The transcripts in `results/browser.txt`, `results/interactions.txt` and `results/layout.txt` are the **historical** run on 9ec3a3f, before the commission check, and are kept as they were. GitHub Pages builds deploy the site. They do not run these checks automatically.
+The final run against the live site and a fresh clone of this repository is in [results/release.txt](results/release.txt). The engine (`engine.js`) changed in the final release only in what it says: plain wording for an open range, an overtime question in the records request, no draft when nothing points to an underpayment, and the product name. The engine replay was rerun on that release, and its benchmark counts are unchanged. The transcripts in `results/browser.txt`, `results/interactions.txt` and `results/layout.txt` are the **historical** run on 9ec3a3f, before the commission check, and are kept as they were. GitHub Pages builds deploy the site. They do not run these checks automatically.
 
 | What ran | Observed result | Evidence |
 |---|---:|---|
 | Seven original browser suites | 275/275 | [Final run](results/release.txt); historical run on 9ec3a3f: [browser.txt](results/browser.txt) |
 | Commission check (`ui/commission.html`) | 24/24 | [Final run](results/release.txt) |
-| Evidence consistency (`ui/evidence.html`) | 50/50 | Regression checks for the Dec 26 reviews: malformed money, matching totals with different sales, unknown payout timing, stale ticks, waiting states, blank vs 0 breaks, the no-records shortcut. Each commission check here failed on an earlier candidate before its fix |
-| Commission logic (`jsc tests/commission_checks.js -- commission.js`) | 58/58 | Separate from the 98 engine checks |
+| Evidence consistency (`ui/evidence.html`) | 55/55 | Regression checks for the Dec 26 and 27 reviews: explicit direction in the running summary, plain explanation counts, no old product name, no draft after an overpayment, malformed money, matching totals with different sales, unknown payout timing, stale ticks, waiting states, blank vs 0 breaks, the no-records shortcut. Each commission check here failed on an earlier candidate before its fix |
+| Commission logic (`jsc tests/commission_checks.js -- commission.js`) | 58/58 | Separate from the 103 engine checks |
 | Generated combinations (`jsc tests/commission_combos.js -- commission.js`) | 66,024, every property held | Properties: stated equalities are true; unknown timing stays unknown; no missing sale from an incomplete list; no all-clear over conflicting or unfinished records; no unsupported amount in the draft; the amount to ask about is what is due now minus the line; waiting is not reassurance |
 | Mutation run (`python3 tests/commission_mutation.py`) | 7/7 defects caught | The generated checks fail on each known defect and pass on the real file |
 | Keyboard, reduced motion, history, refresh, deep links and console | 16/16 | [Final run](results/release.txt) |
-| Engine regressions and per-day break controls | 35 + 13 + 50 = 98/98 | [Replay](results/engine.txt) |
+| Engine regressions and per-day break controls | 35 + 18 + 50 = 103/103 | [Replay](results/engine.txt) |
 | Schedule-only trap | No false all-clear | [Test](adversarial_schedule.js) |
 | Correctly paid schedule variants | 0/50 flagged short, all 50 unresolved | [Test](schedule_variants.js) |
 
-The last two rows are separate from the 98. The schedule test also prints **0/50** for its original positive controls. The older script omits the per-day evidence Tally now asks for. [The per-day test](checks_perday.js) supplies those answers for the same underlying break cases and gets the correct amount in **50/50**. Withholding a conclusion alone cannot demonstrate that the engine detects actual discrepancies.
+The last two rows are separate from the 103. The schedule test also prints **0/50** for its original positive controls. The older script omits the per-day evidence Tally now asks for. [The per-day test](checks_perday.js) supplies those answers for the same underlying break cases and gets the correct amount in **50/50**. Withholding a conclusion alone cannot demonstrate that the engine detects actual discrepancies.
 
 ### Browser checks
 
-Select **Run 349 checks** on the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/) and keep the tab active. Each suite also runs separately.
+Select **Run 354 checks** on the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/) and keep the tab active. Each suite also runs separately.
 
 | Suite | Checks |
 |---|---:|
@@ -50,7 +50,7 @@ Select **Run 349 checks** on the [test page](https://ryandavid0909-sketch.github
 | [Phone layout and focus](https://ryandavid0909-sketch.github.io/Tally/tests/ui/viewport.html) | 39 |
 | [Half-hour strips, labels, motion states and layout](https://ryandavid0909-sketch.github.io/Tally/tests/ui/tally.html) | 69 |
 | [Commission check and worker cases](https://ryandavid0909-sketch.github.io/Tally/tests/ui/commission.html) | 24 |
-| [Evidence consistency](https://ryandavid0909-sketch.github.io/Tally/tests/ui/evidence.html) | 50 |
+| [Evidence consistency](https://ryandavid0909-sketch.github.io/Tally/tests/ui/evidence.html) | 55 |
 
 The suites inspect status text and focus. They do not establish screen-reader usability. The responsive tests emulate viewport sizes. No physical device test is implied. Most browser checks set field values from the script and fire the same input events a keystroke would; the commission defects were also reproduced and re-checked by typing into a real browser.
 
@@ -71,8 +71,9 @@ python3 tests/run_engine.py
 The commission checks use the same JavaScriptCore shell:
 
 ```sh
-jsc tests/commission_checks.js -- commission.js
-jsc tests/commission_combos.js -- commission.js
+JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc
+$JSC tests/commission_checks.js -- commission.js
+$JSC tests/commission_combos.js -- commission.js
 python3 tests/commission_mutation.py
 ```
 

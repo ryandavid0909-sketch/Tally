@@ -56,7 +56,9 @@ Proof is treated as a bound unless it's exact. A clock punch sets a time. A text
 
 ## Testing: how to reproduce it
 
-Everything below runs on fictional records. Nothing needs to be installed except a browser, Python 3 and, for the command-line checks, the JavaScriptCore shell that ships with macOS (or any `jsc` with `load`, `read` and `print`).
+Everything below runs on fictional records. Nothing needs to be installed except a browser, Python 3 and, for the command-line checks, the JavaScriptCore shell that ships with macOS (or any `jsc` with `load`, `read` and `print`). On a Mac, `jsc` is not on the PATH by default. Use the full path below, or set `JSC` to it.
+
+**Run Tally locally:** open `index.html` directly, or serve the folder with `python3 -m http.server 8000 --bind 127.0.0.1` and open http://127.0.0.1:8000/. There is no build step.
 
 **In your browser:** open the [test page](https://ryandavid0909-sketch.github.io/Tally/tests/), select the **Run** button and keep the tab active. Nine suites drive the real page through its own buttons and fields, and they read what a worker would see: the headline, the numbers, the draft message and the screen-reader status.
 
@@ -65,21 +67,30 @@ Everything below runs on fictional records. Nothing needs to be installed except
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1    # then open http://127.0.0.1:8000/tests/
 python3 tests/run_engine.py                     # engine regressions and the seeded benchmark replay
-jsc tests/commission_checks.js -- commission.js # commission logic
-jsc tests/commission_combos.js -- commission.js # generated commission combinations
+JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc
+$JSC tests/commission_checks.js -- commission.js # commission logic
+$JSC tests/commission_combos.js -- commission.js # generated commission combinations
 python3 tests/commission_mutation.py            # proves the generated checks catch known defects
 ```
 
-| Kind of evidence | Final result |
-|---|---|
-| Browser checks, nine suites | 349/349 |
-| Hourly engine regressions | 98/98 |
-| Commission logic regressions | 58/58 |
-| Generated commission combinations (machine-generated, not user tests) | 66,024, every property held |
-| Mutation run: seven known defects put back into a copy of `commission.js` | 7/7 caught |
-| Scripted keyboard, reduced-motion and history checks (run with a local development script; the log is in release.txt) | 16/16 |
-| Seeded synthetic benchmark, 7,220 cases, two scoring keys | 6,384 and 6,765 full matches; 0 false accusations and 0 false reassurance |
-| Later synthetic cases, written after fixes | 625 of 1,000 full matches, 284 partial, 91 unresolved |
+Each kind of evidence is counted separately. They are never added into one number.
+
+| Kind of evidence | Where it runs | Final result |
+|---|---|---|
+| Browser checks, nine suites | Headless Chrome against the deployed site | 354/354 |
+| Hourly engine regressions | JavaScriptCore, on the repository's `engine.js` | 103/103 |
+| Commission logic regressions | JavaScriptCore, on `commission.js` | 58/58 |
+| Generated commission combinations (machine-generated invariants, not user tests) | JavaScriptCore | 66,024, every property held |
+| Mutation run: seven known defects put back into a copy of `commission.js` | Python + JavaScriptCore | 7/7 caught |
+| Scripted keyboard, reduced-motion and history checks | Chrome, driven by a local development script that is not in this repository; the log is in release.txt | 16/16 |
+| Seeded synthetic benchmark, 7,220 cases, two scoring keys | JavaScriptCore | 6,384 (88.4%) and 6,765 (93.7%) full matches |
+| Later synthetic cases, written after fixes | JavaScriptCore | 625 of 1,000 full matches, 284 partial, 91 unresolved |
+
+**How to read the benchmark.** A full match means Tally's answer agrees with an answer key the project wrote, including correctly holding back an amount. Two narrower counts are reported, and both were zero on these cases:
+- A *false accusation* is an amount over $3 when the key says nothing is owed, an amount more than 5 cents above the key's, or a partial amount above the key's.
+- A *false reassurance* is an amount of $3 or less when the key says more than $3 is owed. A case where Tally stayed unresolved is not counted as either.
+
+These zeros apply only to these synthetic cases. They are not a guarantee about real paychecks. They also don't cover a separate miss: in **200** cases (original key) or **272** cases (stricter key), Tally gave an amount where the key expected it to hold back. Those cases are counted as misses in the full-match figures. [tests/README.md](tests/README.md#what-the-generated-cases-show) explains which cases they are.
 
 The last full run is in [tests/results/release.txt](tests/results/release.txt), and [tests/README.md](tests/README.md) explains each suite, the scoring keys and the known misses.
 
@@ -120,6 +131,9 @@ Built by Ryan David for the Global FinTech Innovation Challenge 2026. I chose th
 
 Tally was first published as Missing Minutes.
 
-## License
+## Sources and licensing
 
-MIT. See [LICENSE](LICENSE).
+- **Rules:** the federal rules the engine relies on (29 CFR Part 778 overtime, 29 CFR 785 hours worked and rounding, and the DOL guidance it cites) are listed with links in [SOURCES.md](SOURCES.md).
+- **Code:** MIT. See [LICENSE](LICENSE).
+- **Fonts:** Geist and Geist Mono by Vercel, under the SIL Open Font License 1.1 ([fonts/Geist-OFL.txt](fonts/Geist-OFL.txt)), embedded in the page.
+- **Dependencies:** none. There is no build step and no third-party script.

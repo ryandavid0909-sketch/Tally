@@ -92,7 +92,7 @@ function () { hash('#me'); setv('#f-ps', '2027-01-10'); setv('#f-pe', '2027-01-1
 function () { var id = $$('.shift input[type=time]')[0].id.replace('s-i-', ''); setv('#s-i-' + id, '09:00'); setv('#s-o-' + id, '15:00'); setv('#s-s-' + id, 'schedule'); click(byText('button', 'Compare with my stub')); },
 function () { ok(/Use a period for cents, like 99\.00/.test(txt('.form')) && !/\$9,900/.test(txt('main')), 'hourly: 99,00 gross is rejected with guidance, not read as $9,900', txt('#errsum')); setv('#f-gross', '99.999'); click(byText('button', 'Compare with my stub')); },
 function () { ok(/at most two decimal places/.test(txt('.form')), 'hourly: 99.999 gross is rejected, not rounded to $100', txt('#errsum')); setv('#f-gross', '$99.00'); click(byText('button', 'Compare with my stub')); },
-function () { ok(!/at most two|period for cents/.test(txt('main')) && /not owed to \$9\.00/.test(txt('main')), 'hourly: blank break without records stays open (not owed to $9.00), never treated as worked through', txt('#rh')); },
+function () { ok(!/at most two|period for cents/.test(txt('main')) && /between \$0\.00 and \$9\.00/.test(txt('main')) && !/not owed to/.test(txt('main')), 'hourly: blank break without records stays open (between $0.00 and $9.00), never treated as worked through', txt('#rh')); },
 function () { click(byText('button', 'Edit entries')); },
 function () { ok(/isn\u2019t taken as proof you worked through/.test(txt('.form')) && !/you\u2019ll be asked about that day/.test(txt('.form')), 'hourly: the break hint no longer promises a question it may not ask', ''); },
 function () { var b = $$('.shift input[id^=s-b-]')[0]; ok(b.value === '', 'hourly: a new shift\u2019s break starts blank (not sure), not pre-filled with 0', JSON.stringify(b.value)); setv('#' + b.id, '0'); W.__zid = b.id; click(byText('button', 'Compare with my stub')); },
@@ -109,6 +109,17 @@ function () { ok(!byText('button', 'I don\u2019t have anything for'), 'no record
 function () { hash('#home'); },
 function () { var a = $('#hero-comm'); ok(!!a && /Earn commissions\? See how Tally checks individual sales\./.test(a.textContent) && a.getAttribute('href') === '#commission', 'landing: a commission link names the example', a ? a.outerHTML : 'none'); a.click(); },
 function () { ok(W.location.hash === '#commission' && /The total matches\. The sales don\u2019t\.|Ask when the rest pays out|commission/i.test(txt('#crh')) && !!$('#cp-sales'), 'landing link opens the fictional commission example', W.location.hash + ' | ' + txt('#crh')); },
+// final release: direction is explicit, explanations are plain, the old name never shows, an overpayment drafts no question
+function () { hash('#me'); W.confirm = function () { return true; }; var e = byText('button', 'Edit entries'); if (e) click(e); },
+function () { var c = byText('button', 'Clear everything'); if (c) click(c); },
+function () { setv('#f-ps', '2027-01-10'); setv('#f-pe', '2027-01-16'); setv('#f-rate', '18'); setv('#f-reg', '5.5'); setv('#f-gross', '99.00'); click($$('.chip')[1]); },
+function () { var id = $$('.shift input[type=time]')[0].id.replace('s-i-', ''); setv('#s-i-' + id, '09:00'); setv('#s-o-' + id, '16:00'); setv('#s-s-' + id, 'memory'); },
+function () { var t = txt('.sofar'); ok(/Stub pays 1 h 30 min less/.test(t) && /1 h 30 min more than the stub pays for/.test(t) && !/min short/.test(t), 'summary says which record has more: shifts 7 h, stub 5.5 h', t); click(byText('button', 'Compare with my stub')); },
+function () { var m = txt('main'), sm = $('details.expl summary'); log.push('dir-case: ' + txt('#rh') + ' | ' + (sm ? sm.textContent : 'no expl')); ok(!/still possible,/.test(m) && (!sm || /^Other explanations Tally checked: \d+ still fit your records, \d+ don/.test(sm.textContent)), 'explanations summary is plain words, not "(3 still possible, 8 ruled out)"', sm ? sm.textContent : ''); ok(!/Missing Minutes/.test(D.querySelector('main').textContent + D.title), 'the old product name never appears on the result page', ''); },
+function () { var e = byText('button', 'Edit entries'); if (e) click(e); },
+function () { setv('#f-reg', '8'); setv('#f-gross', '144.00'); click(byText('button', 'Compare with my stub')); },
+function () { var b = byText('button', 'can\u2019t see daily hours') || byText('button', "can't see daily hours"); if (b) click(b); },
+function () { var m = txt('main'); log.push('overpaid: ' + txt('#rh') + ' | ' + txt('.sofar .gapline')); ok(/No underpayment shown|explained|match/i.test(txt('#rh')) && !/not owed to/.test(m) && !$('#msg'), 'paid for 1 h more than recorded: no-underpayment headline, no payroll draft', txt('#rh') + ' | msg ' + ($('#msg') ? $('#msg').value.slice(0, 80) : 'none')); ok(/Paid 1 h/.test(txt('.sofar')) || /more than your/.test(m), 'overpayment direction is stated', txt('.sofar')); },
 ];
 F.onload = function () {
   W = F.contentWindow; D = W.document; var i = 0;

@@ -1,4 +1,4 @@
-/* Missing Minutes engine — worker-side paycheck investigation.
+/* Tally engine (internal name ShiftProof) — worker-side paycheck investigation.
    Pure JS, no DOM. Runs in the browser and in JavaScriptCore (tests).
    Money in integer cents, time in integer minutes.
    Never proves a cause: it lists explanations consistent with the numbers,
@@ -631,8 +631,9 @@
     var src = ctx.shifts.every(function (s) { return s.source === 'clock' && !s.corrected; }) ? 'clock records' : ctx.shifts.every(function (s) { return s.source === 'schedule'; }) ? 'schedule' : ctx.shifts.every(function (s) { return s.source === 'memory'; }) ? 'notes' : 'records';
     return ['Hi, I have a question about my pay for ' + p + '.', '',
       'My ' + src + (src === 'schedule' ? ' shows ' : ' show ') + hrs(o.recordedMin) + ' hours for this period, and the stub pays ' + hrs(o.paidMin) + ' hours (' + money(o.stubGross) + ' gross). ' + (haveDaily ? 'The daily totals I can see don\u2019t explain the difference.' : 'I don\u2019t have the daily detail, so I can\u2019t tell where the difference is.') + (lead ? ' ' + lead : ''),
-      'Could I see the daily paid hours, punch times and any break deductions for ' + dateList(ctx.shifts.map(function (s) { return longDate(s.date); })) + '?',
-      '', 'Thank you,', '[your name]'].join('\n');
+      'Could I see the daily paid hours, punch times and any break deductions for ' + dateList(ctx.shifts.map(function (s) { return longDate(s.date); })) + '?']
+      .concat(o.expectedOtMin > (o.stubOtMin || 0) + 0.6 ? ['My record has ' + hrs(o.expectedOtMin) + ' hours over 40 in a workweek, and the stub shows ' + hrs(o.stubOtMin || 0) + ' overtime hours. Could you confirm how overtime was calculated for this period?'] : [])
+      .concat(['', 'Thank you,', '[your name]']).join('\n');
   }
 
   // ---------- main ----------
@@ -692,7 +693,7 @@
     if (!opts.wwTry && wwUnknown(input) && input.shifts && input.shifts.length) return investigateUnknownWeek(input, evidence);
     var V = validate(input || {});
     if (V.unsupported) return { unsupported: true, errors: [], warnings: V.warnings, next: null, explanations: [], log: [], notes: [], uncertainty: [], observed: null, live: 0,
-      conclusion: { type: 'unsupported', text: 'Missing Minutes checks hourly pay only. Tips, salary, piece rate and commission follow different rules, so it does not calculate this paycheck.' }, message: '' };
+      conclusion: { type: 'unsupported', text: 'Tally checks hourly pay only. Tips, salary, piece rate and commission follow different rules, so it does not calculate this paycheck.' }, message: '' };
     if (V.errors.length) return { invalid: true, errors: V.errors, warnings: V.warnings, next: null, explanations: [], log: [], notes: [], uncertainty: [], observed: null, live: 0,
       conclusion: { type: 'invalid', text: V.errors.length === 1 ? 'Fix one entry first: ' + V.errors[0].msg : 'Fix ' + V.errors.length + ' entries first.' }, message: '' };
     var ctx = normalize(input), raw = recorded(ctx), rawPay = payFrom(ctx, raw, baseRates(ctx), 'week');
@@ -707,9 +708,9 @@
                      expectedGross: recPay.gross, stubGross: ctx.stub.gross, diffCents: ctx.stub.gross - recPay.gross, expectedOtMin: recPay.ot, stubOtMin: ctx.stub.ot,
                      originalRecordedMin: rawPay.reg + rawPay.ot, originalExpectedGross: rawPay.gross, corrected: corrected, source: ctx.source };
     var notes = [];
-    ctx.outsidePeriod.forEach(function (s) { notes.push('Your ' + s.label + ' shift falls outside this pay period (' + ctx.period.start + ' to ' + ctx.period.end + '), so it belongs on a different paycheck. Missing Minutes left it out. This is not an error.'); });
-    if (ctx.stub.net != null && ctx.stub.net < ctx.stub.gross) notes.push('Your take-home (' + money(ctx.stub.net) + ') is ' + money(ctx.stub.gross - ctx.stub.net) + ' less than gross. That gap is taxes and deductions listed on your stub; Missing Minutes checks gross pay only.');
-    if (corrected) notes.push('Some times were corrected from your proof. Missing Minutes now uses the corrected times.');
+    ctx.outsidePeriod.forEach(function (s) { notes.push('Your ' + s.label + ' shift falls outside this pay period (' + ctx.period.start + ' to ' + ctx.period.end + '), so it belongs on a different paycheck. Tally left it out. This is not an error.'); });
+    if (ctx.stub.net != null && ctx.stub.net < ctx.stub.gross) notes.push('Your take-home (' + money(ctx.stub.net) + ') is ' + money(ctx.stub.gross - ctx.stub.net) + ' less than gross. That gap is taxes and deductions listed on your stub; Tally checks gross pay only.');
+    if (corrected) notes.push('Some times were corrected from your proof. Tally now uses the corrected times.');
     var en = enumerate(ctx), p0 = payFrom(ctx, rec, baseRates(ctx), 'week'), log = [], done = {}, unavailable = {}, tier = 'single';
     var generic = en.matched ? [] : multiDay(ctx, ev, p0);
     function applyEvidence(list, record) {
@@ -749,7 +750,7 @@
         var ordered = live.slice().sort(function (a, b) { return b.owedCents - a.owedCents; });
         for (var i = 0; i < ordered.length && !next; i++) {
           var nd = needs(ctx, ev, ordered[i], false).filter(function (k) { return k !== 'unavailable' && !done[k]; });
-          if (nd.length) next = packCheck(ctx, nd[0], { confirm: true, worstCaseRemaining: live.length, reason: 'Needed before Missing Minutes can treat \u201c' + ordered[i].label + '\u201d as supported.' });
+          if (nd.length) next = packCheck(ctx, nd[0], { confirm: true, worstCaseRemaining: live.length, reason: 'Needed before Tally can treat \u201c' + ordered[i].label + '\u201d as supported.' });
         }
       }
     }
@@ -768,9 +769,9 @@
     else if (!discrepancy)
       concl = { type: 'noGap', text: corrected ? 'Your gross pay matches your corrected times.' : 'Your gross pay matches your own record for this period.' + (ctx.source === 'schedule' ? ' Your times are scheduled times. If you stayed later than scheduled, compare your actual punches.' : ''), owedCents: 0 };
     else if (live.length === 0 && observed.diffCents > ctx.tol && observed.diffMin >= -0.6)
-      concl = { type: 'supported', text: 'You were paid more than your own record shows, in hours and in gross pay. That is not an underpayment. Missing Minutes can\u2019t tell why (it could be an extra shift, a bonus, or a payroll mistake in your favor).', owedCents: 0 };
+      concl = { type: 'supported', text: 'You were paid more than your own record shows, in hours and in gross pay. That is not an underpayment. Tally can\u2019t tell why (it could be an extra shift, a bonus, or a payroll mistake in your favor).', owedCents: 0 };
     else if (live.length === 0)
-      concl = { type: 'outside', text: 'None of the explanations Missing Minutes models fit what you found. Something else is going on. Ask payroll for your punch report for this period.', owedCents: null };
+      concl = { type: 'outside', text: 'None of the explanations Tally models fit what you found. Something else is going on. Ask payroll for your punch report for this period.', owedCents: null };
     else if (!next && live.some(function (h) { return h.owedCents > ctx.tol; }) && live.every(function (h) { return h.owedCents <= ctx.tol || scheduleOnly(h); })) {
       // the only evidence for the remaining difference is a schedule, and the worker has no proof for those days
       var sd = {}; live.forEach(function (h) { needs(ctx, ev, h, true).forEach(function (k) { sd[ctx.shifts[+k.split(':')[1]].label] = 1; }); });
@@ -791,8 +792,8 @@
     else if (range[0] > ctx.tol)
       concl = { type: 'calculated', text: 'Calculated difference: ' + money(range[0]) + (range[1] !== range[0] ? ' to ' + money(range[1]) : '') + ', if your times are right. ' + live.length + ' explanations still fit, and none is supported yet.', owedRange: range };
     else
-      concl = { type: 'unresolved', text: live.length + ' explanations fit the same numbers. They range from not owed to ' + money(range[1]) + '. More evidence is needed.', owedRange: range };
-    var uncertainty = ['Missing Minutes only models common causes. A cause outside its list can produce the same numbers.'];
+      concl = { type: 'unresolved', text: range[1] <= ctx.tol ? live.length + ' explanations fit these numbers, and none of them leaves you underpaid. Tally can\u2019t tell which one is right, but nothing here points to money owed to you.' : live.length + ' explanations fit these numbers. Depending on which one is right, the amount worth asking about is between $0.00 and ' + money(range[1]) + '. More evidence is needed.', owedRange: range };
+    var uncertainty = ['Tally only models common causes. A cause outside its list can produce the same numbers.'];
     if (live.length > 1) uncertainty.push(live.length + ' explanations are still possible.');
     var anySrc = function (t) { return ctx.shifts.some(function (s) { return s.source === t && !s.corrected; }); };
     var daysOf = function (t) { return ctx.source !== 'mixed' ? 'Your times are' : 'Your times for ' + ctx.shifts.filter(function (s) { return s.source === t && !s.corrected; }).map(function (s) { return s.label; }).join(', ') + ' are'; };
@@ -800,12 +801,12 @@
     if (anySrc('memory')) uncertainty.push(daysOf('memory').replace(/ are$/, ' come') + ' from memory. They can show a difference, but an underpayment needs documented times (punches, a text sent at clock-out, a receipt) or a deduction shown on the timecard.');
     if (ctx.shifts.some(function (s) { return s.unsure; })) uncertainty.push('You marked some times as unsure.');
     if (live.some(function (h) { return h.conditional; })) uncertainty.push('A break deduction is only an underpayment if you did not actually take the break.');
-    if (live.some(function (h) { return h.generic; })) uncertainty.push('Several days could each be a little short. Missing Minutes cannot tell from totals alone whether payroll or your record is off on those days.');
-    if (tier === 'single' && en.pairs.length && live.length) uncertainty.push('Two causes at once could also produce these numbers (' + en.pairs.length + ' combinations). Missing Minutes considers them only if your evidence rules out every single cause.');
-    if (tier === 'pair') uncertainty.push('Your evidence ruled out every single cause, so Missing Minutes is now considering two causes at once. Treat these as less likely.');
+    if (live.some(function (h) { return h.generic; })) uncertainty.push('Several days could each be a little short. Tally cannot tell from totals alone whether payroll or your record is off on those days.');
+    if (tier === 'single' && en.pairs.length && live.length) uncertainty.push('Two causes at once could also produce these numbers (' + en.pairs.length + ' combinations). Tally considers them only if your evidence rules out every single cause.');
+    if (tier === 'pair') uncertainty.push('Your evidence ruled out every single cause, so Tally is now considering two causes at once. Treat these as less likely.');
     return { ctx: ctx, observed: observed, discrepancy: discrepancy, explanations: all.map(function (h) { var alive = live.indexOf(h) >= 0; return { id: h.id, label: h.label, owedCents: h.owedCents, conditional: h.conditional, causes: h.causes, generic: !!h.generic, live: alive, supported: alive && (h.owedCents > ctx.tol ? posOK(h) : fullOK(h)), paidPerShift: h.paidPerShift, predictions: h.predictions }; }),
              live: live.length, tier: tier, pairsAvailable: en.pairs.length, next: next, conclusion: concl, uncertainty: uncertainty, notes: notes, log: log,
-             message: !discrepancy ? '' : dayMode ? inquiryDays(ctx, observed, L) : (discrepancy && !known(ev.dailyPaid) && evidence.dailyPaid === 'unavailable' ? requestRecords(ctx, observed) : inquiry(ctx, observed, live, next, concl, ev)), helpers: { hrs: hrs, money: money, fmtTime: fmtTime, dur: dur },
+             message: !discrepancy || (concl.owedRange && concl.owedRange[1] <= ctx.tol && observed.diffCents >= -ctx.tol && !supOf({ conclusion: concl })) ? '' : dayMode ? inquiryDays(ctx, observed, L) : (discrepancy && !known(ev.dailyPaid) && evidence.dailyPaid === 'unavailable' ? requestRecords(ctx, observed) : inquiry(ctx, observed, live, next, concl, ev)), helpers: { hrs: hrs, money: money, fmtTime: fmtTime, dur: dur },
              ledger: dayMode ? L : null, dayMode: dayMode, ledgerView: L || (known(ev.dailyPaid) ? ledger(ctx, ev, done) : null), ignoredEvidence: RES.ignored, warnings: V.warnings };   // ledgerView: per-day picture for display even when it does not decide
   }
 
